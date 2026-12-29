@@ -250,7 +250,7 @@ jobs:
             gh release create "${TAG}" \
               "${ARCHIVE}" \
               dist/checksums.txt \
-              --title "morning Telegram Plugin v${VERSION}" \
+              --title "v${VERSION}" \
               --generate-notes \
               "${EXTRA_FLAGS[@]}"
           fi

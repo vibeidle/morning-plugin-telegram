@@ -179,7 +179,7 @@ jobs:
             gh release create "${TAG}" \
               dist/telegram-engine_"${VERSION}"_* \
               dist/checksums.txt \
-              --title "telegram-engine v${VERSION}" \
+              --title "engine v${VERSION}" \
               --generate-notes \
               "${EXTRA_FLAGS[@]}"
           fi
@@ -316,7 +316,7 @@ jobs:
           if [ "${HTTP_CODE}" = "404" ]; then
             gh release create engine-latest \
               --latest=false \
-              --title "telegram-engine Manifest Pointer" \
+              --title "engine manifests" \
               --notes "Rolling release pointer hosting engine-manifest.json for telegram-engine installers and auto-updater."
           elif [ "${HTTP_CODE}" != "200" ]; then
             echo "error: failed to inspect engine-latest release (HTTP ${HTTP_CODE})" >&2
