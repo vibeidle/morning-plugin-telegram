@@ -576,6 +576,7 @@ func TestUserServiceTierT3AndWave2Tools(t *testing.T) {
 	}
 
 	now := time.Date(2026, 12, 27, 10, 30, 0, 0, time.UTC)
+	ts0 := now.Add(-2 * time.Hour).Truncate(time.Hour).Add(-time.Second).UnixMilli()
 	ts1 := now.Add(-2 * time.Hour).Truncate(time.Hour).UnixMilli()
 	ts2 := now.Add(-30 * time.Minute).UnixMilli()
 
@@ -606,6 +607,10 @@ func TestUserServiceTierT3AndWave2Tools(t *testing.T) {
 				{SessionID: "-1001999999999", ChatType: contract.ChatTypeChannel, TGID: 1999999999, Title: "News", MemberCount: 500, MembersPartial: true, LastMsgID: 10, LastMsgTimeMS: ts1},
 			},
 			Messages: []*mapper.MappedMessage{
+				{
+					Conversation: store.ConversationRecord{SessionID: "10001", LastMsgPreview: "Bob: older"},
+					Message:      store.MessageRecord{SessionID: "10001", MsgID: 100, SenderID: "10001", SenderName: "Bob", TimestampMS: ts0, MsgType: model.MessageTypeText, Visible: true, Content: "before window", TextBytes: 13},
+				},
 				{
 					Conversation: store.ConversationRecord{SessionID: "10001", LastMsgPreview: "Bob: hi"},
 					Message:      store.MessageRecord{SessionID: "10001", MsgID: 101, SenderID: "10001", SenderName: "Bob", TimestampMS: ts1, MsgType: model.MessageTypeText, Visible: true, Content: "hello world", TextBytes: 11},

@@ -642,7 +642,7 @@ func (u *UserService) ReadMessageWindow(ctx context.Context, req WindowQuery) (W
 			//   - M8b: If a head-hole fill returned 0 visible rows (all tombstones), allow filling the blocking
 			//     interior hole once so older history stays reachable!
 			wantInteriorFill := (!headFillTried && len(rows) < req.Limit) || (headFillTried && len(rows) == 0)
-			if wantInteriorFill && blockingHole != nil && online && !interiorFillTried && !u.holeOnCooldown(req.SessionID, req.ThreadID, blockingHole.UpperID) {
+			if wantInteriorFill && snapRes.HasOlder && blockingHole != nil && online && !interiorFillTried && !u.holeOnCooldown(req.SessionID, req.ThreadID, blockingHole.UpperID) {
 				interiorFillTried = true
 				anchor := min(topBound, blockingHole.UpperID)
 				if rMin, rMax, _, fillErr := u.fillHoleSingleflightMeta(ctx, req.SessionID, req.ThreadID, req.IsForum, "older", *blockingHole, anchor, max(req.Limit, 50)); fillErr == nil {
@@ -739,6 +739,17 @@ func (u *UserService) ReadMessageWindow(ctx context.Context, req WindowQuery) (W
 			}
 			if insideHole != nil {
 				if online {
+					if req.Filters.StartMS > 0 {
+						if oldestTS, tErr := u.store.OldestContinuousMessageTime(ctx, req.SessionID, msgSub, insideHole.UpperID); tErr == nil && oldestTS > 0 && oldestTS < req.Filters.StartMS {
+							return WindowResult{
+								HasNewer:       true,
+								HasOlder:       false,
+								UsedRemoteFill: usedRemoteFill,
+								RawMinID:       fillRawMinID,
+								RawMaxID:       fillRawMaxID,
+							}, nil
+						}
+					}
 					if !fillTried && !u.holeOnCooldown(req.SessionID, req.ThreadID, insideHole.UpperID) {
 						fillTried = true
 						if rMin, rMax, _, fillErr := u.fillHoleSingleflightMeta(ctx, req.SessionID, req.ThreadID, req.IsForum, "older", *insideHole, effUpper, max(req.Limit, 50)); fillErr == nil {
@@ -761,7 +772,7 @@ func (u *UserService) ReadMessageWindow(ctx context.Context, req WindowQuery) (W
 				return snapRes, nil
 			}
 
-			if len(rows) < req.Limit && blockingHole != nil && online && !fillTried && !u.holeOnCooldown(req.SessionID, req.ThreadID, blockingHole.UpperID) {
+			if len(rows) < req.Limit && snapRes.HasOlder && blockingHole != nil && online && !fillTried && !u.holeOnCooldown(req.SessionID, req.ThreadID, blockingHole.UpperID) {
 				fillTried = true
 				if rMin, rMax, _, fillErr := u.fillHoleSingleflightMeta(ctx, req.SessionID, req.ThreadID, req.IsForum, "older", *blockingHole, blockingHole.UpperID, max(req.Limit, 50)); fillErr == nil {
 					recordFill(rMin, rMax)
@@ -1071,7 +1082,16 @@ func (u *UserService) assembleWindowResult(
 		} else if req.Direction == "latest" {
 			firstRef = store.MaxHistoryMsgID
 		}
-		withinStartBound := req.Filters.StartMS == 0 || len(rows) == 0 || rows[0].TimestampMS > req.Filters.StartMS
+		withinStartBound := true
+		if req.Filters.StartMS > 0 {
+			if len(rows) > 0 && rows[0].TimestampMS < req.Filters.StartMS {
+				withinStartBound = false
+			} else if olderBlockingHole != nil {
+				if oldestTS, tErr := u.store.OldestContinuousMessageTime(ctx, req.SessionID, msgSub, olderBlockingHole.UpperID); tErr == nil && oldestTS > 0 && oldestTS < req.Filters.StartMS {
+					withinStartBound = false
+				}
+			}
+		}
 		hasHoleOlder := false
 		if withinStartBound && firstRef > 1 {
 			hasHoleOlder, _ = u.store.HasAnyHoleOlder(ctx, req.SessionID, req.ThreadID, firstRef-1)
@@ -1516,7 +1536,7 @@ func (u *UserService) readForwardStartWindow(
 		// Check if we should backfill older hole (1 page for unfiltered when < limit; under 8s budget for filtered).
 		shouldFillOlder := len(rows) < limit && olderHole != nil && online && !u.holeOnCooldown(conv.SessionID, threadID, olderHole.UpperID)
 		if shouldFillOlder && filter.StartMS > 0 {
-			if oldestTS > 0 && oldestTS <= filter.StartMS {
+			if oldestTS > 0 && oldestTS < filter.StartMS {
 				shouldFillOlder = false
 			}
 		}
@@ -1563,7 +1583,14 @@ func (u *UserService) readForwardStartWindow(
 		}
 		hasOlder := false
 		if olderHole != nil {
-			withinStart := filter.StartMS == 0 || len(rows) == 0 || rows[0].TimestampMS > filter.StartMS
+			withinStart := true
+			if filter.StartMS > 0 {
+				if len(rows) > 0 && rows[0].TimestampMS < filter.StartMS {
+					withinStart = false
+				} else if oldestTS > 0 && oldestTS < filter.StartMS {
+					withinStart = false
+				}
+			}
 			hasOlder = withinStart
 		}
 		return WindowResult{
@@ -1587,7 +1614,7 @@ func (u *UserService) readFilteredWindowWithBudget(ctx context.Context, req Wind
 		if err != nil {
 			return WindowResult{}, err
 		}
-		if len(win.Items) >= req.Limit || !online {
+		if len(win.Items) >= req.Limit || !online || !win.HasOlder {
 			return win, nil
 		}
 		upperRef := store.MaxHistoryMsgID
@@ -1606,7 +1633,10 @@ func (u *UserService) readFilteredWindowWithBudget(ctx context.Context, req Wind
 		}
 		if req.Filters.StartMS > 0 {
 			oldestTS, _ := u.store.OldestContinuousMessageTime(ctx, req.SessionID, msgSub, hole.UpperID)
-			if oldestTS > 0 && oldestTS <= req.Filters.StartMS {
+			if oldestTS > 0 && oldestTS < req.Filters.StartMS {
+				win.HasOlder = false
+				win.FallbackOlderCursor = nil
+				win.StepOlderCursor = nil
 				return win, nil
 			}
 		}
@@ -1838,7 +1868,7 @@ func (u *UserService) handleMessageEstimate(ctx context.Context, call *morningch
 		if tErr != nil {
 			return nil, "", 0, false, tErr
 		}
-		if oldestTS > 0 && oldestTS <= targetStartMS {
+		if oldestTS > 0 && oldestTS < targetStartMS {
 			return nil, "", 0, false, nil // continuous segment above h already covers targetStartMS!
 		}
 		return &h, "older", h.UpperID, true, nil

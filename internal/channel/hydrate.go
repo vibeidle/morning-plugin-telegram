@@ -463,25 +463,30 @@ func hydrateMessageRecords(ctx context.Context, opts hydrateOptions, records []s
 				}
 			}
 		}
-		if tgP.Forward != nil && tgP.Forward.FromID != "" {
-			if fUsr, ok := users[tgP.Forward.FromID]; ok {
-				if tgP.Forward.FromUsername == "" && fUsr.Username != "" {
-					tgP.Forward.FromUsername = fUsr.Username
-				}
-				if isNumericName(tgP.Forward.FromName) || tgP.Forward.FromName == tgP.Forward.FromID {
-					if dn := mapper.UserDisplayName(fUsr); dn != "" && !isNumericName(dn) {
-						tgP.Forward.FromName = dn
+		if tgP.Forward != nil {
+			if tgP.Forward.FromID != "" {
+				if fUsr, ok := users[tgP.Forward.FromID]; ok {
+					if tgP.Forward.FromUsername == "" && fUsr.Username != "" {
+						tgP.Forward.FromUsername = fUsr.Username
+					}
+					if isNumericName(tgP.Forward.FromName) || tgP.Forward.FromName == tgP.Forward.FromID {
+						if dn := mapper.UserDisplayName(fUsr); dn != "" && !isNumericName(dn) {
+							tgP.Forward.FromName = dn
+						}
+					}
+				} else if fConv, ok := convs[tgP.Forward.FromID]; ok {
+					if tgP.Forward.FromUsername == "" && fConv.Username != "" {
+						tgP.Forward.FromUsername = fConv.Username
+					}
+					if isNumericName(tgP.Forward.FromName) || tgP.Forward.FromName == tgP.Forward.FromID {
+						if fConv.Title != "" && !isNumericName(fConv.Title) {
+							tgP.Forward.FromName = fConv.Title
+						}
 					}
 				}
-			} else if fConv, ok := convs[tgP.Forward.FromID]; ok {
-				if tgP.Forward.FromUsername == "" && fConv.Username != "" {
-					tgP.Forward.FromUsername = fConv.Username
-				}
-				if isNumericName(tgP.Forward.FromName) || tgP.Forward.FromName == tgP.Forward.FromID {
-					if fConv.Title != "" && !isNumericName(fConv.Title) {
-						tgP.Forward.FromName = fConv.Title
-					}
-				}
+			}
+			if stdFwd := mapper.BuildStandardForward(tgP.Forward); stdFwd != nil {
+				env.Forward = stdFwd
 			}
 		}
 

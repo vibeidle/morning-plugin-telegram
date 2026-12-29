@@ -4,6 +4,7 @@ import (
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/vibeidle/morning/pkg/channel/content"
@@ -84,6 +85,9 @@ func RecordToModelMessageWithAvatar(rec store.MessageRecord, sessionName, sender
 			} else if !env.Telegram.Reply.IsQuote && env.Telegram.Reply.MediaType != "" && env.Telegram.Reply.Snippet == "" && env.Quote.Content == "["+env.Telegram.Reply.MediaType+"]" {
 				env.Quote.Content = ""
 			}
+		}
+		if env.Forward == nil && env.Telegram.Forward != nil {
+			env.Forward = BuildStandardForward(env.Telegram.Forward)
 		}
 		if raw, err := json.Marshal(env); err == nil {
 			payload = jsontext.Value(raw)
@@ -296,6 +300,33 @@ func TopicToModelSubsession(t store.TopicRecord) model.Subsession {
 		Content:         SanitizeLegacyServiceEventText(t.LastReplyPreview),
 		Payload:         payloadRaw,
 	}
+}
+
+// BuildStandardForward derives the standard Channel Protocol v1 content.Forward
+// metadata from Telegram forward origin details without altering Message.Type.
+// Priority: display/hidden name (when distinct from raw ID) -> "@username" -> raw ID / fallback name.
+func BuildStandardForward(fwd *contract.MessageForward) *content.Forward {
+	if fwd == nil {
+		return nil
+	}
+	name := strings.TrimSpace(fwd.FromName)
+	username := strings.TrimPrefix(strings.TrimSpace(fwd.FromUsername), "@")
+	fromID := strings.TrimSpace(fwd.FromID)
+
+	var title string
+	switch {
+	case name != "" && name != fromID:
+		title = name
+	case username != "":
+		title = "@" + username
+	case name != "":
+		title = name
+	case fromID != "":
+		title = fromID
+	default:
+		return nil
+	}
+	return &content.Forward{Title: title}
 }
 
 // BuildAlbumSendData constructs SendResult.Data carrying telegram.albumMessageIDs (R6).
