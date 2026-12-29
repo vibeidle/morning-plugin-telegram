@@ -26,7 +26,6 @@ MAX_VERSIONS = 20
 
 REQUIRED_PLATFORMS = (
     ("darwin/arm64", "tar.gz"),
-    ("darwin/amd64", "tar.gz"),
     ("linux/amd64", "tar.gz"),
     ("linux/arm64", "tar.gz"),
     ("windows/amd64", "zip"),

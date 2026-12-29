@@ -63,6 +63,10 @@ case "$ARCH_RAW" in
 esac
 
 PLATFORM="${GOOS}/${GOARCH}"
+if [[ "$PLATFORM" == "darwin/amd64" ]]; then
+  echo "Unsupported platform: darwin/amd64 (macOS requires Apple Silicon arm64)" >&2
+  exit 1
+fi
 TMP_DIR="$(mktemp -d "${TMPDIR:-/tmp}/telegram-engine-install.XXXXXX")"
 trap 'rm -rf "$TMP_DIR"' EXIT
 

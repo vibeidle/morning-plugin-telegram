@@ -224,7 +224,8 @@ class UpdateManifestTest(unittest.TestCase):
             data = json.loads(out_path.read_text(encoding="utf-8"))
             self.assertEqual(data["channels"], {"latest": "0.1.0", "beta": "0.1.0"})
             self.assertEqual(set(data["versions"].keys()), {"0.1.0", "0.1.0-beta.1"})
-            self.assertEqual(len(data["versions"]["0.1.0"]["assets"]), 5)
+            self.assertEqual(len(data["versions"]["0.1.0"]["assets"]), 4)
+            self.assertNotIn("darwin/amd64", data["versions"]["0.1.0"]["assets"])
 
 
 if __name__ == "__main__":
