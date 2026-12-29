@@ -1628,16 +1628,25 @@ func (u *UserService) readFilteredWindowWithBudget(ctx context.Context, req Wind
 			return win, nil
 		}
 		hole, hasHole, hErr := u.store.FindNearestHoleOlder(ctx, req.SessionID, req.ThreadID, upperRef)
-		if hErr != nil || !hasHole || u.holeOnCooldown(req.SessionID, req.ThreadID, hole.UpperID) {
+		if hErr != nil {
+			return win, nil
+		}
+		if !hasHole {
+			localReq := req
+			localReq.AllowRemote = false
+			localReq.StepPastHole = false
+			return u.ReadMessageWindow(ctx, localReq)
+		}
+		if u.holeOnCooldown(req.SessionID, req.ThreadID, hole.UpperID) {
 			return win, nil
 		}
 		if req.Filters.StartMS > 0 {
 			oldestTS, _ := u.store.OldestContinuousMessageTime(ctx, req.SessionID, msgSub, hole.UpperID)
 			if oldestTS > 0 && oldestTS < req.Filters.StartMS {
-				win.HasOlder = false
-				win.FallbackOlderCursor = nil
-				win.StepOlderCursor = nil
-				return win, nil
+				localReq := req
+				localReq.AllowRemote = false
+				localReq.StepPastHole = false
+				return u.ReadMessageWindow(ctx, localReq)
 			}
 		}
 		rem := budgetDeadline.Sub(u.now())

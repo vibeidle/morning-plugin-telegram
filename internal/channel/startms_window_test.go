@@ -712,3 +712,202 @@ func TestHistoryWindowMessageEstimateStartMSSameSecondBoundary(t *testing.T) {
 		t.Fatalf("Total.Messages = %d, want 110 (100 cached + 10 same-second messages inside hole [1, 100])", resp.Data.Total.Messages)
 	}
 }
+
+// TestStartMSConcurrentTombstoneBackfillPreservesInWindowSnapshot reproduces M1:
+// Request A finishes ReadMessageWindow across an all-deleted tombstone page (201..300) and
+// pauses before readFilteredWindowWithBudget inspects the remaining hole [1..200].
+// Concurrently, Request B with the same cursor backfills 101..200 (containing 101..149 < StartMS,
+// 150..160 == StartMS, and 161..200 in-window) shrinking the hole to [1..100].
+// When Request A resumes and observes oldestTS < StartMS above [1..100], it MUST re-read a fresh
+// local snapshot instead of returning its stale empty win with HasOlder=false, so BOTH Request A
+// and Request B return all 51 in-window messages (150..200) and terminate cleanly.
+func TestStartMSConcurrentTombstoneBackfillPreservesInWindowSnapshot(t *testing.T) {
+	t.Parallel()
+	ctx := context.Background()
+	const sid = "-1000000888030"
+
+	endTime := time.Date(2026, 12, 29, 0, 0, 0, 0, time.UTC)
+	startTime := endTime.Add(-7 * 24 * time.Hour)
+
+	// Server layout:
+	//   - IDs 1..149:   strictly older than StartMS
+	//   - IDs 150..160: exact StartMS (11 same-second boundary messages)
+	//   - IDs 161..200: in-window (40 visible messages) -> 150..200 = 51 in-window messages
+	//   - IDs 201..300: in-window DELETED tombstones (100 deleted messages -> empty page)
+	//   - IDs 301..400: in-window (100 visible messages)
+	msgTimestampMS := func(id int64) int64 {
+		switch {
+		case id <= 149:
+			return startTime.Add(-time.Duration(150-id) * time.Minute).UnixMilli()
+		case id <= 160:
+			return startTime.UnixMilli()
+		default:
+			return startTime.Add(time.Duration(id-160) * 10 * time.Minute).UnixMilli()
+		}
+	}
+
+	var fetchedTombstones atomic.Bool
+	var pausedReqA atomic.Bool
+	reqAPaused := make(chan struct{})
+	resumeReqA := make(chan struct{})
+
+	backend := &fakeUserBackend{
+		self:  mtproto.UserProfile{ID: 42, Username: "alice", FirstName: "Alice", DCID: 5},
+		state: mtproto.BackendState{ConnectionState: contract.ConnectionStateConnected, DCID: 5},
+		fetchHistoryFn: func(_ context.Context, _ tgid.Peer, _ string, offsetID int, limit int) (mtproto.HistoryPage, error) {
+			if limit <= 0 || limit > 100 {
+				limit = 100
+			}
+			upper := int64(400)
+			if offsetID > 0 && int64(offsetID-1) < upper {
+				upper = int64(offsetID - 1)
+			}
+			if upper < 1 {
+				return mtproto.HistoryPage{Exhausted: true}, nil
+			}
+			lower := max(int64(1), upper-int64(limit)+1)
+			out := make([]*mapper.MappedMessage, 0, upper-lower+1)
+			for id := upper; id >= lower; id-- {
+				isDel := id >= 201 && id <= 300
+				out = append(out, &mapper.MappedMessage{
+					Conversation: store.ConversationRecord{SessionID: sid, ChatType: contract.ChatTypeSupergroup, TGID: 888030},
+					Message: store.MessageRecord{
+						SessionID:    sid,
+						MsgID:        id,
+						IsChannelBox: true,
+						SenderID:     "20001",
+						SenderName:   "Bob",
+						TimestampMS:  msgTimestampMS(id),
+						MsgType:      model.MessageTypeText,
+						Visible:      !isDel,
+						IsDeleted:    isDel,
+						Content:      fmt.Sprintf("msg-%d", id),
+						MediaJSON:    "[]",
+						MentionsJSON: "[]",
+						PayloadJSON:  "{}",
+					},
+				})
+			}
+			if offsetID == 301 {
+				fetchedTombstones.Store(true)
+			}
+			return mtproto.HistoryPage{
+				Messages:  out,
+				RawMinID:  lower,
+				RawMaxID:  upper,
+				RawCount:  len(out),
+				Exhausted: lower == 1,
+			}, nil
+		},
+	}
+
+	nowFn := func() time.Time {
+		if fetchedTombstones.Load() && pausedReqA.CompareAndSwap(false, true) {
+			close(reqAPaused)
+			<-resumeReqA
+		}
+		return endTime.Add(1 * time.Hour)
+	}
+
+	st, svc, _ := setupPR2bHarness(t, backend, nowFn)
+	if _, err := st.UpsertConversation(ctx, store.ConversationRecord{
+		SessionID:  sid,
+		ChatType:   contract.ChatTypeSupergroup,
+		TGID:       888030,
+		Title:      "Concurrent Tombstone Snapshot Group",
+		Membership: contract.MembershipJoined,
+		LastMsgID:  400,
+	}); err != nil {
+		t.Fatalf("UpsertConversation: %v", err)
+	}
+
+	// Page 1: Before:"END" limit=100 returns 301..400 and cursor(301), leaving hole [1..300].
+	code1, body1 := callUserToolJSON(t, svc.Service(), model.ToolMessageList, map[string]any{
+		"sessionID": sid,
+		"start":     startTime.Format(time.RFC3339),
+		"end":       endTime.Format(time.RFC3339),
+		"before":    "END",
+		"limit":     100,
+	})
+	if code1 != http.StatusOK {
+		t.Fatalf("page 1 message.list = (%d, %s)", code1, body1)
+	}
+	var resp1 struct {
+		Data model.MessagePage `json:"data"`
+	}
+	if err := json.Unmarshal(body1, &resp1); err != nil {
+		t.Fatalf("page 1 unmarshal: %v", err)
+	}
+	if len(resp1.Data.Items) != 100 || !resp1.Data.Pagination.HasMoreBefore || resp1.Data.Pagination.BeforeCursor == "" {
+		t.Fatalf("unexpected page 1: len=%d pag=%+v", len(resp1.Data.Items), resp1.Data.Pagination)
+	}
+	sharedCursor := resp1.Data.Pagination.BeforeCursor
+
+	type callResult struct {
+		code int
+		body []byte
+	}
+	reqADone := make(chan callResult, 1)
+	go func() {
+		c, b := callUserToolJSON(t, svc.Service(), model.ToolMessageList, map[string]any{
+			"sessionID": sid,
+			"start":     startTime.Format(time.RFC3339),
+			"end":       endTime.Format(time.RFC3339),
+			"before":    sharedCursor,
+			"limit":     100,
+		})
+		reqADone <- callResult{code: c, body: b}
+	}()
+
+	// Wait until Request A has filled 201..300 tombstones and paused right before returning its
+	// empty ReadMessageWindow snapshot to readFilteredWindowWithBudget.
+	<-reqAPaused
+
+	// Run Request B with the exact same cursor; B fills 101..200 (shrinking hole to [1..100])
+	// and reads 150..200 cleanly.
+	codeB, bodyB := callUserToolJSON(t, svc.Service(), model.ToolMessageList, map[string]any{
+		"sessionID": sid,
+		"start":     startTime.Format(time.RFC3339),
+		"end":       endTime.Format(time.RFC3339),
+		"before":    sharedCursor,
+		"limit":     100,
+	})
+
+	// Resume Request A now that [101..200] is committed and hole is [1..100].
+	close(resumeReqA)
+	resA := <-reqADone
+
+	assertPage := func(label string, code int, body []byte) {
+		t.Helper()
+		if code != http.StatusOK {
+			t.Fatalf("%s message.list = (%d, %s)", label, code, body)
+		}
+		var resp struct {
+			Data model.MessagePage `json:"data"`
+		}
+		if err := json.Unmarshal(body, &resp); err != nil {
+			t.Fatalf("%s unmarshal: %v", label, err)
+		}
+		page := resp.Data
+		if len(page.Items) != 51 {
+			t.Fatalf("%s items = %d, want 51 (IDs 150..200); pag=%+v", label, len(page.Items), page.Pagination)
+		}
+		for i, it := range page.Items {
+			wantID := strconv.FormatInt(int64(150+i), 10)
+			if it.ID != wantID {
+				t.Fatalf("%s items[%d].ID = %q, want %q", label, i, it.ID, wantID)
+			}
+		}
+		if page.Pagination.HasMoreBefore || page.Pagination.BeforeCursor != "" {
+			t.Fatalf("%s pagination = %+v, want HasMoreBefore=false and empty BeforeCursor", label, page.Pagination)
+		}
+	}
+
+	assertPage("RequestB", codeB, bodyB)
+	assertPage("RequestA", resA.code, resA.body)
+
+	// Confirm 1..100 were never crawled past StartMS.
+	if _, ok, _ := st.GetMessage(ctx, sid, 100); ok {
+		t.Fatalf("msg 100 (< StartMS) should NOT have been fetched")
+	}
+}
