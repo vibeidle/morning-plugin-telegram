@@ -1,0 +1,51 @@
+{
+  "ok": true,
+  "version": "0.1.0-dev",
+  "dataDir": "/tmp/morning-home/data/plugins/telegram",
+  "daemonReachable": true,
+  "morningConnected": true,
+  "accounts": [
+    {
+      "id": "bot:7123456",
+      "accountType": "bot",
+      "engine": "bot_api",
+      "displayName": "Morning Ops Bot (@morning_ops_bot)",
+      "username": "morning_ops_bot",
+      "dcID": 5,
+      "connectionState": "connected",
+      "stateDetail": "",
+      "enabled": true,
+      "channelID": "ch_01mat7ydh5f1h8f5z908rz75w1",
+      "sessionCount": 14,
+      "messageCount": 3280,
+      "mediaCacheBytes": 12582912,
+      "mediaQuotaBytes": 0
+    },
+    {
+      "id": "user:987654321",
+      "accountType": "user",
+      "engine": "mtproto_user",
+      "displayName": "Alice Chen (@alice_chen)",
+      "username": "alice_chen",
+      "phoneMasked": "+86***1234",
+      "dcID": 5,
+      "connectionState": "flood_wait",
+      "stateDetail": "rate limited",
+      "floodWaitUntil": "2026-12-27T05:00:00Z",
+      "enabled": true,
+      "channelID": "ch_01mat7ydh5f1n84qr8xhfge6tt",
+      "sessionCount": 86,
+      "messageCount": 42910,
+      "mediaCacheBytes": 641728512,
+      "mediaQuotaBytes": 0
+    }
+  ],
+  "proxy": {
+    "mode": "socks5",
+    "host": "127.0.0.1",
+    "port": 1080,
+    "username": "proxyuser",
+    "hasPassword": true,
+    "hasSecret": false
+  }
+}

@@ -1,0 +1,52 @@
+{
+  "pending_scan": {
+    "ok": true,
+    "authSessionID": "auth_qr_01",
+    "state": "pending_scan",
+    "qrURI": "tg://login?token=AQIDBAUGBwgJCgsMDQ4PEA",
+    "expiresAt": "2026-12-27T04:20:30Z"
+  },
+  "need_password": {
+    "ok": true,
+    "authSessionID": "auth_qr_01",
+    "state": "need_password",
+    "passwordHint": "favorite city"
+  },
+  "password_invalid": {
+    "ok": true,
+    "authSessionID": "auth_qr_01",
+    "state": "need_password",
+    "passwordHint": "favorite city",
+    "code": "password_invalid",
+    "error": "incorrect two-factor password"
+  },
+  "authorized": {
+    "ok": true,
+    "authSessionID": "auth_qr_01",
+    "state": "authorized",
+    "account": {
+      "id": "user:987654321",
+      "accountType": "user",
+      "engine": "mtproto_user",
+      "displayName": "Alice Chen (@alice_chen)",
+      "username": "alice_chen",
+      "phoneMasked": "+86***1234",
+      "dcID": 5,
+      "connectionState": "connected",
+      "stateDetail": "",
+      "enabled": true,
+      "channelID": "ch_01mat7ydh5f1n84qr8xhfge6tt",
+      "sessionCount": 0,
+      "messageCount": 0,
+      "mediaCacheBytes": 0,
+      "mediaQuotaBytes": 0
+    }
+  },
+  "failed": {
+    "ok": true,
+    "authSessionID": "auth_qr_01",
+    "state": "failed",
+    "code": "auth_flow_expired",
+    "error": "qr login session expired"
+  }
+}

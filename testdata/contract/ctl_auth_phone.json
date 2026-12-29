@@ -1,0 +1,67 @@
+{
+  "need_code_app": {
+    "ok": true,
+    "authSessionID": "auth_phone_01",
+    "state": "need_code",
+    "codeType": "app",
+    "resendAfterSeconds": 60
+  },
+  "need_code_email": {
+    "ok": true,
+    "authSessionID": "auth_phone_02",
+    "state": "need_code",
+    "codeType": "email",
+    "resendAfterSeconds": 60
+  },
+  "code_invalid": {
+    "ok": true,
+    "authSessionID": "auth_phone_02",
+    "state": "need_code",
+    "codeType": "email",
+    "code": "code_invalid",
+    "error": "verification code is invalid"
+  },
+  "need_password": {
+    "ok": true,
+    "authSessionID": "auth_phone_02",
+    "state": "need_password",
+    "passwordHint": "favorite city"
+  },
+  "password_invalid": {
+    "ok": true,
+    "authSessionID": "auth_phone_02",
+    "state": "need_password",
+    "passwordHint": "favorite city",
+    "code": "password_invalid",
+    "error": "incorrect two-factor password"
+  },
+  "authorized": {
+    "ok": true,
+    "authSessionID": "auth_phone_02",
+    "state": "authorized",
+    "account": {
+      "id": "user:987654321",
+      "accountType": "user",
+      "engine": "mtproto_user",
+      "displayName": "Alice Chen (@alice_chen)",
+      "username": "alice_chen",
+      "phoneMasked": "+86***1234",
+      "dcID": 5,
+      "connectionState": "connected",
+      "stateDetail": "",
+      "enabled": true,
+      "channelID": "ch_01mat7ydh5f1n84qr8xhfge6tt",
+      "sessionCount": 86,
+      "messageCount": 42910,
+      "mediaCacheBytes": 641728512,
+      "mediaQuotaBytes": 0
+    }
+  },
+  "failed": {
+    "ok": true,
+    "authSessionID": "auth_phone_03",
+    "state": "failed",
+    "code": "email_setup_required",
+    "error": "Telegram requires binding a login email; please sign in via QR code"
+  }
+}

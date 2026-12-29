@@ -1,0 +1,256 @@
+name: Release morning Telegram Plugin
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Plugin SemVer version matching plugin/plugin.json (e.g. 0.1.0)'
+        required: true
+        type: string
+
+concurrency:
+  group: release-plugin
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Resolve plugin release metadata
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            RAW="${GITHUB_REF_NAME}"
+          else
+            RAW="${INPUT_VERSION}"
+          fi
+          VERSION="${RAW#v}"
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid SemVer version: ${VERSION}" >&2
+            exit 1
+          fi
+          PRERELEASE="false"
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=v${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "prerelease=${PRERELEASE}" >> "${GITHUB_OUTPUT}"
+
+  pack-and-release:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run Admin Plugin tests
+        working-directory: plugin
+        run: node --test functions/plugin.test.mjs view/app.test.mjs
+
+      - name: Verify MIN_ENGINE_VERSION against engine-latest manifest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          PRERELEASE="${PRERELEASE:-false}"
+          MANIFEST_URL="https://github.com/${REPO}/releases/download/engine-latest/engine-manifest.json"
+          TMP_MANIFEST="$(mktemp)"
+          trap 'rm -f "${TMP_MANIFEST}"' EXIT
+          HTTP_CODE="$(curl -sSL -o "${TMP_MANIFEST}" -w '%{http_code}' \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "${MANIFEST_URL}" || true)"
+          if [ "${HTTP_CODE}" = "404" ]; then
+            echo "Notice: engine-latest/engine-manifest.json not published yet (HTTP 404); skipping MIN_ENGINE_VERSION check."
+            exit 0
+          fi
+          if [ "${HTTP_CODE}" != "200" ]; then
+            echo "error: failed to fetch ${MANIFEST_URL} (HTTP ${HTTP_CODE})" >&2
+            exit 1
+          fi
+          python3 - "${TMP_MANIFEST}" <<'PY'
+          import json, pathlib, re, sys
+
+          manifest = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          channels = manifest.get("channels") or {}
+          latest_engine = str(channels.get("latest") or "").strip().lstrip("v")
+
+          common_js = pathlib.Path("plugin/functions/common.js").read_text(encoding="utf-8")
+          m = re.search(r'export\s+const\s+MIN_ENGINE_VERSION\s*=\s*"([^"]+)"', common_js)
+          if not m:
+              sys.stderr.write("error: MIN_ENGINE_VERSION not found in plugin/functions/common.js\n")
+              sys.exit(1)
+          min_ver = m.group(1).strip().lstrip("v")
+
+          semver_re = re.compile(
+              r"^v?(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)"
+              r"(?:-(?P<pre>[0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$"
+          )
+          def semver_key(ver: str) -> tuple:
+              mm = semver_re.match(ver)
+              if not mm:
+                  raise ValueError(f"invalid SemVer: {ver!r}")
+              major, minor, patch = int(mm.group("major")), int(mm.group("minor")), int(mm.group("patch"))
+              pre = mm.group("pre")
+              if not pre:
+                  return (major, minor, patch, 1, ())
+              parts = tuple((0, int(p)) if p.isdigit() else (1, p) for p in pre.split("."))
+              return (major, minor, patch, 0, parts)
+
+          if not latest_engine:
+              sys.stderr.write(
+                  "error: engine-latest manifest has no 'latest' channel; "
+                  "release a stable telegram-engine before publishing a plugin release.\n"
+              )
+              sys.exit(1)
+
+          if semver_key(min_ver) > semver_key(latest_engine):
+              sys.stderr.write(
+                  f"error: MIN_ENGINE_VERSION ({min_ver}) exceeds published engine latest ({latest_engine}); "
+                  f"release telegram-engine first.\n"
+              )
+              sys.exit(1)
+          print(f"Verified MIN_ENGINE_VERSION ({min_ver}) <= engine latest ({latest_engine}).")
+          PY
+
+      - name: Deterministically pack plugin archive and generate checksums.txt
+        id: pack
+        env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          ARCHIVE="morning-plugin-telegram-v${VERSION}.tar.gz"
+          PACK_JSON="$(python3 scripts/update-manifest.py pack-plugin \
+            --plugin-dir plugin \
+            --out "dist/${ARCHIVE}" \
+            --expect-version "${VERSION}")"
+          echo "${PACK_JSON}"
+          SHA256="$(python3 -c 'import json,sys; print(json.loads(sys.argv[1])["sha256"])' "${PACK_JSON}")"
+          echo "${SHA256}  ${ARCHIVE}" > dist/checksums.txt
+          echo "archive=dist/${ARCHIVE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Determine whether to mark this Release as Latest
+        id: latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if [ "${PRERELEASE}" = "true" ]; then
+            echo "is_latest=false" >> "${GITHUB_OUTPUT}"
+            echo "current_latest_tag=" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          TMP_LATEST="$(mktemp)"
+          trap 'rm -f "${TMP_LATEST}"' EXIT
+          HTTP_CODE="$(curl -sSL -o "${TMP_LATEST}" -w '%{http_code}' \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${REPO}/releases/latest")"
+          if [ "${HTTP_CODE}" = "404" ]; then
+            echo "is_latest=true" >> "${GITHUB_OUTPUT}"
+            echo "current_latest_tag=" >> "${GITHUB_OUTPUT}"
+            exit 0
+          fi
+          if [ "${HTTP_CODE}" != "200" ]; then
+            echo "error: failed to query current latest release (HTTP ${HTTP_CODE})" >&2
+            exit 1
+          fi
+          python3 - "${TMP_LATEST}" "${VERSION}" "${GITHUB_OUTPUT}" <<'PY'
+          import json, pathlib, re, sys
+
+          rel = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          candidate_ver = sys.argv[2].strip().lstrip("v")
+          out_path = pathlib.Path(sys.argv[3])
+          current_tag = str(rel.get("tag_name") or "").strip()
+
+          semver_re = re.compile(
+              r"^v?(?P<major>0|[1-9]\d*)\.(?P<minor>0|[1-9]\d*)\.(?P<patch>0|[1-9]\d*)"
+              r"(?:-(?P<pre>[0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$"
+          )
+          def semver_key(ver: str) -> tuple:
+              mm = semver_re.match(ver)
+              if not mm:
+                  return (0, 0, 0, 0, ())
+              major, minor, patch = int(mm.group("major")), int(mm.group("minor")), int(mm.group("patch"))
+              pre = mm.group("pre")
+              if not pre:
+                  return (major, minor, patch, 1, ())
+              parts = tuple((0, int(p)) if p.isdigit() else (1, p) for p in pre.split("."))
+              return (major, minor, patch, 0, parts)
+
+          # Only strictly higher stable SemVer (or absence of a valid plugin Latest) promotes Latest.
+          if not current_tag or not semver_re.match(current_tag):
+              is_latest = "true"
+          elif semver_key(candidate_ver) > semver_key(current_tag):
+              is_latest = "true"
+          else:
+              is_latest = "false"
+
+          with out_path.open("a", encoding="utf-8") as fh:
+              fh.write(f"is_latest={is_latest}\n")
+              fh.write(f"current_latest_tag={current_tag}\n")
+          PY
+
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+          IS_LATEST: ${{ steps.latest.outputs.is_latest }}
+          CURRENT_LATEST_TAG: ${{ steps.latest.outputs.current_latest_tag }}
+          ARCHIVE: ${{ steps.pack.outputs.archive }}
+        run: |
+          set -euo pipefail
+          CURRENT_LATEST_TAG="${CURRENT_LATEST_TAG:-}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              "${ARCHIVE}" \
+              dist/checksums.txt \
+              --clobber
+            if [ "${PRERELEASE}" = "true" ]; then
+              gh release edit "${TAG}" --prerelease=true --latest=false
+            elif [ "${IS_LATEST}" = "true" ]; then
+              gh release edit "${TAG}" --prerelease=false --latest=true
+            elif [ -n "${CURRENT_LATEST_TAG}" ] && [ "${TAG}" = "${CURRENT_LATEST_TAG}" ]; then
+              gh release edit "${TAG}" --prerelease=false
+            else
+              gh release edit "${TAG}" --prerelease=false --latest=false
+            fi
+          else
+            EXTRA_FLAGS=(--latest="${IS_LATEST}")
+            if [ "${PRERELEASE}" = "true" ]; then
+              EXTRA_FLAGS+=(--prerelease)
+            fi
+            gh release create "${TAG}" \
+              "${ARCHIVE}" \
+              dist/checksums.txt \
+              --title "morning Telegram Plugin v${VERSION}" \
+              --generate-notes \
+              "${EXTRA_FLAGS[@]}"
+          fi

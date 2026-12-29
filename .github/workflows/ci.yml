@@ -1,0 +1,125 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+jobs:
+  go:
+    name: Go (vet, cross-build, race tests)
+    runs-on: ubuntu-latest
+    env:
+      GOWORK: off
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Check gofmt
+        run: |
+          UNFORMATTED="$(gofmt -l .)"
+          if [ -n "${UNFORMATTED}" ]; then
+            echo "Files not formatted with gofmt:" >&2
+            echo "${UNFORMATTED}" >&2
+            exit 1
+          fi
+
+      - name: Run go vet (default & testdouble)
+        run: |
+          go vet ./...
+          go vet -tags testdouble ./...
+
+      - name: Cross-compile pure-Go binary for release targets
+        run: |
+          set -euo pipefail
+          for target in darwin/arm64 darwin/amd64 linux/amd64 linux/arm64 windows/amd64; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            echo "Building ${GOOS}/${GOARCH}..."
+            CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build -o /dev/null ./cmd/telegram-engine
+          done
+
+      - name: Run Go race tests
+        run: |
+          go test -race -count=1 ./...
+          go test -race -count=1 -tags testdouble ./internal/mtproto/...
+
+  web:
+    name: Web Channel View (tsc, lint, test, dist parity)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: web/telegram-view/package-lock.json
+
+      - name: Install dependencies
+        working-directory: web/telegram-view
+        run: npm ci --no-audit --no-fund
+
+      - name: Type-check, lint, test, and build embedded bundle
+        working-directory: web/telegram-view
+        run: |
+          npx tsc --noEmit
+          npm run lint
+          npm test
+          npm run build
+
+      - name: Verify embedded internal/telegramui/dist matches source
+        run: |
+          git diff --exit-code internal/telegramui/dist
+          if [ -n "$(git status --porcelain internal/telegramui/dist)" ]; then
+            echo "error: internal/telegramui/dist has untracked or out-of-sync files; run 'cd web/telegram-view && npm run build' and commit." >&2
+            git status --short internal/telegramui/dist >&2
+            exit 1
+          fi
+
+  plugin:
+    name: morning Admin Plugin (tests & deterministic pack)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Run Admin Plugin tests
+        working-directory: plugin
+        run: node --test functions/plugin.test.mjs view/app.test.mjs
+
+      - name: Run release script unit tests
+        run: python3 -m unittest discover -s scripts -p 'test_*.py' -v
+
+      - name: Verify deterministic plugin packaging
+        run: |
+          set -euo pipefail
+          OUT1="$(python3 scripts/update-manifest.py pack-plugin --plugin-dir plugin --out /tmp/morning-plugin-telegram-1.tar.gz)"
+          OUT2="$(python3 scripts/update-manifest.py pack-plugin --plugin-dir plugin --out /tmp/morning-plugin-telegram-2.tar.gz)"
+          echo "${OUT1}"
+          cmp -s /tmp/morning-plugin-telegram-1.tar.gz /tmp/morning-plugin-telegram-2.tar.gz
+          if tar -tzf /tmp/morning-plugin-telegram-1.tar.gz | grep -E '\.test\.(m)?js$'; then
+            echo "error: test files leaked into packed plugin archive" >&2
+            exit 1
+          fi

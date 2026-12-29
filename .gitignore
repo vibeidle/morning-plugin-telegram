@@ -1,0 +1,27 @@
+# Binaries & build outputs
+/bin/
+/dist/
+*.exe
+*.test
+*.out
+coverage.txt
+
+# Local notes, receipts, worktrees & screenshots
+.local/
+.worktrees/
+.env.local
+.env.*.local
+.DS_Store
+
+# Frontend dependencies & build artifacts
+node_modules/
+web/telegram-view/node_modules/
+web/telegram-view/dist/
+
+# Go local workspace overrides
+go.work
+go.work.sum
+
+# Python bytecode
+__pycache__/
+*.py[cod]

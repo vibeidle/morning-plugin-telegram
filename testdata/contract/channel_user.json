@@ -1,0 +1,20 @@
+{
+  "channelType": "telegram",
+  "accountID": "user:987654321",
+  "selfID": "987654321",
+  "displayName": "Alice Chen",
+  "avatarURL": "media://file_01mat7ydh5f0j9bv2sqsjd36te.jpg",
+  "payload": {
+    "telegram": {
+      "accountType": "user",
+      "engine": "mtproto_user",
+      "username": "alice_chen",
+      "phoneMasked": "+86***1234",
+      "premium": true,
+      "dcID": 5,
+      "connectionState": "flood_wait",
+      "floodWaitUntil": "2026-12-27T05:00:00Z",
+      "stateDetail": "waiting for flood cooldown"
+    }
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "channelType": "telegram",
+  "accountID": "bot:7123456",
+  "selfID": "7123456",
+  "displayName": "Morning Ops Bot",
+  "avatarURL": "media://file_01mat7ydh5exr98xxzp33e38ph.jpg",
+  "payload": {
+    "telegram": {
+      "accountType": "bot",
+      "engine": "bot_api",
+      "username": "morning_ops_bot",
+      "canReadAllGroupMessages": true,
+      "premium": false,
+      "dcID": 5,
+      "botCommands": [
+        {
+          "command": "status",
+          "description": "查看服务状态"
+        },
+        {
+          "command": "help",
+          "description": "查看可用命令"
+        }
+      ],
+      "connectionState": "connected",
+      "stateDetail": ""
+    }
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "-1001234567890",
+  "indexingState": "indexing",
+  "name": "Engineering Forum",
+  "avatarURL": "media://file_01mat7ydh5f0yrje8ytzb79ehp.jpg",
+  "contactID": "",
+  "groupID": "-1001234567890",
+  "lastMessageTime": "2026-12-27T04:12:00Z",
+  "content": "Alice: PR #1 tests are green",
+  "payload": {
+    "telegram": {
+      "chatType": "supergroup",
+      "username": "engineering_forum",
+      "pinned": false,
+      "pinnedOrder": 0,
+      "archived": false,
+      "muted": false,
+      "unreadCount": 5,
+      "unreadMentionsCount": 1,
+      "canPost": true,
+      "isForum": true,
+      "memberCount": 42,
+      "membersPartial": false,
+      "historySync": {
+        "state": "running",
+        "syncedCount": 50,
+        "oldestMessageTime": "2026-12-01T00:00:00Z",
+        "retryAfterSeconds": 0,
+        "error": ""
+      }
+    }
+  }
+}

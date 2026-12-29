@@ -1,0 +1,633 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Telegram</title>
+    <link rel="stylesheet" href="./style.css">
+  </head>
+  <body>
+    <mk-scroll-view id="boot-view" class="view-scroll">
+      <div class="onboarding-page mk-stack">
+        <section id="boot-loading" class="mk-card panel pad">
+          <div class="mk-row">
+            <span class="mk-spinner" aria-hidden="true"></span>
+            <span class="grow" data-i18n="boot.loading">Loading Telegram status…</span>
+          </div>
+        </section>
+        <section id="boot-error" class="mk-card panel stack onboarding-card" hidden>
+          <div class="mk-toolbar">
+            <div class="grow">
+              <div class="mk-row">
+                <h2 class="page-title">Telegram</h2>
+                <span class="mk-badge" data-tone="danger" role="status">
+                  <span class="mk-dot" data-tone="danger" aria-hidden="true"></span>
+                  <span data-i18n="boot.failed">Failed to load</span>
+                </span>
+              </div>
+              <p id="boot-reason" class="note" role="alert"></p>
+            </div>
+            <div class="flex-line">
+              <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="boot-retry" data-i18n="common.retry">Retry</button>
+              <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="boot-details" aria-controls="boot-details-panel" aria-expanded="false" data-i18n="common.details">Details</button>
+            </div>
+          </div>
+          <div id="boot-details-panel" class="stack diag-box" hidden>
+            <pre id="boot-diagnostic" class="mk-code diag"></pre>
+            <div>
+              <button type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="copy-boot" data-i18n="boot.copyDetails">Copy Details</button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </mk-scroll-view>
+
+    <mk-scroll-view id="onboarding-view" class="view-scroll" hidden>
+      <div class="onboarding-page mk-stack">
+        <div id="onboarding-notice" class="mk-callout" data-tone="neutral" role="status" hidden></div>
+
+        <section class="mk-card panel stack onboarding-card" aria-labelledby="install-title">
+          <div class="flex-line" style="gap: 14px">
+            <span class="emblem" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+              </svg>
+            </span>
+            <div class="grow">
+              <h1 id="install-title" class="page-title" data-i18n="onboarding.installTitle">Install Telegram Engine</h1>
+              <p class="note" data-i18n="onboarding.missingDesc">Standalone local engine that connects your Telegram personal accounts and bots to morning</p>
+            </div>
+          </div>
+
+          <div id="install-preview" class="mk-strip" hidden>
+            <span class="note" data-i18n="onboarding.targetVersion">Target Version</span>
+            <code id="install-preview-text" class="mk-code mono"></code>
+          </div>
+          <div id="install-unsupported" class="mk-callout" data-tone="warning" role="alert" hidden></div>
+
+          <div class="mk-row">
+            <button id="btn-engine-install" type="button" class="mk-btn" data-variant="primary" data-size="md" data-action="engine-install" data-i18n="onboarding.installBtn">Install</button>
+            <button type="button" class="mk-btn" data-variant="secondary" data-size="md" data-action="recheck-install" data-i18n="onboarding.recheckBtn">Re-check</button>
+          </div>
+
+          <details id="manual-install-details" class="manual-install-details">
+            <summary class="manual-install-summary" data-i18n="onboarding.manualSummary">Manual Installation</summary>
+            <div class="stack manual-install-body">
+              <h3 class="sub-heading" data-i18n="onboarding.pathsHeading">Standard Installation Paths (in search order)</h3>
+              <dl class="mk-kv">
+                <dt data-i18n="onboarding.pathPrimary">Preferred</dt>
+                <dd><code class="mk-code">$MORNING_HOME/bin/telegram-engine</code></dd>
+                <dt data-i18n="onboarding.pathDefault">Default</dt>
+                <dd><code class="mk-code">$HOME/.morning/bin/telegram-engine</code></dd>
+                <dt data-i18n="onboarding.pathFallback">Fallback</dt>
+                <dd><code class="mk-code">telegram-engine</code> <span data-i18n="onboarding.pathInEnv">in PATH</span></dd>
+              </dl>
+
+              <div class="list-item-head">
+                <h3 class="sub-heading" data-i18n="onboarding.checkCmdHeading">Terminal Verification Command</h3>
+                <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="copy-install-cmd">
+                  <mk-icon name="copy" size="13"></mk-icon>
+                  <span data-i18n="onboarding.copyCmd">Copy Command</span>
+                </button>
+              </div>
+              <pre id="install-cmd-pre" class="mk-code diag">mkdir -p "${MORNING_HOME:-$HOME/.morning}/bin"
+chmod +x "${MORNING_HOME:-$HOME/.morning}/bin/telegram-engine"
+"${MORNING_HOME:-$HOME/.morning}/bin/telegram-engine" version --json</pre>
+            </div>
+          </details>
+        </section>
+      </div>
+    </mk-scroll-view>
+
+    <mk-split-pane id="workspace-view" sidebar-width="216px" dock-breakpoint="960" hidden>
+      <aside slot="sidebar" class="side" aria-label="Telegram navigation" data-i18n-aria-label="nav.ariaLabel">
+        <nav id="sidebar-nav" class="stack" style="gap: 2px" aria-label="Telegram navigation" data-i18n-aria-label="nav.ariaLabel">
+          <button type="button" class="nav" data-nav="overview" aria-current="page">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="9" rx="1"/>
+              <rect x="14" y="3" width="7" height="5" rx="1"/>
+              <rect x="14" y="12" width="7" height="9" rx="1"/>
+              <rect x="3" y="16" width="7" height="5" rx="1"/>
+            </svg>
+            <span class="grow cut" data-i18n="tab.overview">Overview</span>
+          </button>
+          <button type="button" class="nav" data-nav="accounts">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M16 3.128a4 4 0 0 1 0 7.744M22 21v-2a4 4 0 0 0-3-3.87"/>
+              <circle cx="9" cy="7" r="4"/>
+            </svg>
+            <span class="grow cut" data-i18n="tab.accounts">Accounts</span>
+            <span id="nav-accounts-dot" class="mk-dot" data-tone="neutral" aria-hidden="true" hidden></span>
+            <span id="nav-accounts-count" class="count" hidden></span>
+          </button>
+          <button type="button" class="nav" data-nav="proxy">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20M2 12h20"/>
+            </svg>
+            <span class="grow cut" data-i18n="tab.proxy">Proxy</span>
+          </button>
+          <button type="button" class="nav" data-nav="storage">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <ellipse cx="12" cy="5" rx="9" ry="3"/>
+              <path d="M3 5v14a9 3 0 0 0 18 0V5M3 12a9 3 0 0 0 18 0"/>
+            </svg>
+            <span class="grow cut" data-i18n="tab.storage">Storage</span>
+          </button>
+        </nav>
+
+        <button id="sidebar-engine-foot" type="button" class="engine-foot" data-nav="overview">
+          <span id="sidebar-engine-dot" class="mk-dot" data-tone="neutral" aria-hidden="true"></span>
+          <span id="sidebar-engine-text" class="grow cut" data-i18n="engine.reading">Loading engine</span>
+          <span id="sidebar-engine-ver" class="num"></span>
+        </button>
+      </aside>
+
+      <div class="workspace-main">
+        <div id="narrow-topbar" class="narrow-topbar" hidden>
+          <button id="narrow-menu-btn" type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="open-sidebar" aria-label="Open menu" data-i18n-aria-label="nav.openMenuAria">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M4 5h16M4 12h16M4 19h16"/>
+            </svg>
+            <span data-i18n="nav.menu">Menu</span>
+          </button>
+          <span id="narrow-title" class="name grow">Overview</span>
+          <span id="narrow-engine-badge" class="mk-badge" data-tone="neutral">
+            <span id="narrow-engine-dot" class="mk-dot" data-tone="neutral" aria-hidden="true"></span>
+            <span id="narrow-engine-label">Loading</span>
+          </span>
+        </div>
+
+        <mk-scroll-view id="workspace-scroll" class="view-scroll">
+          <div id="workspace-panels" class="mk-page mk-stack content">
+            <div id="notice" class="mk-callout" data-tone="neutral" role="status" hidden></div>
+
+            <!-- Overview panel (3-tier night-aligned dashboard) -->
+            <div id="panel-overview" class="mk-stack" data-panel="overview">
+              <section id="engine-card" class="mk-card panel" aria-label="Telegram Engine" data-i18n-aria-label="daemon.cardTitle">
+                <div class="mk-row engine-head">
+                  <span id="engine-emblem" class="emblem" data-on="0" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor" aria-hidden="true">
+                      <path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/>
+                    </svg>
+                  </span>
+                  <div class="grow" style="flex: 1 1 260px">
+                    <div class="mk-row">
+                      <h2 class="page-title" data-i18n="daemon.cardTitle">Telegram Engine</h2>
+                      <span id="daemon-phase-badge" class="mk-badge" data-tone="neutral" role="status">
+                        <span id="daemon-phase-dot" class="mk-dot" data-tone="neutral" aria-hidden="true"></span>
+                        <span id="daemon-phase-label">Unmanaged</span>
+                      </span>
+                      <span id="daemon-uptime" class="note num" hidden></span>
+                    </div>
+                    <p id="daemon-subtitle" class="note" data-i18n="daemon.subtitle">Standalone local engine managed by this plugin</p>
+                  </div>
+                  <div class="actions">
+                    <button id="btn-daemon-start" type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="daemon-start" data-i18n="action.start">Start</button>
+                    <button id="btn-daemon-stop" type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="daemon-stop" hidden data-i18n="action.stop">Stop</button>
+                    <button id="btn-daemon-restart" type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="daemon-restart" hidden data-i18n="action.restart">Restart</button>
+                  </div>
+                </div>
+
+                <div id="engine-error-wrap" class="stack engine-error-wrap" hidden>
+                  <div id="engine-min-version-warn" class="mk-callout" data-tone="warning" hidden>
+                    <div class="mk-toolbar">
+                      <span id="engine-min-version-text" class="grow" data-i18n="engine.minVersionFallback">Installed engine version is below the minimum required by this plugin. Please update for full compatibility.</span>
+                      <button id="btn-engine-min-update" type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="engine-update-apply" data-i18n="engine.minVersionAction">Update Engine</button>
+                    </div>
+                  </div>
+
+                  <div id="daemon-digest-warn" class="mk-callout" data-tone="warning" hidden>
+                    <strong data-i18n="daemon.digestWarnTitle">Plugin package digest changed (digestMismatch)</strong>
+                    <p class="note" data-i18n="daemon.digestWarnDesc">Approve the updated plugin version in morning's plugin details, or click "Restart" to reload the service.</p>
+                  </div>
+
+                  <div id="daemon-failure-box" class="mk-callout" data-tone="danger" hidden>
+                    <div class="mk-toolbar">
+                      <span id="daemon-failure-text" class="grow" role="alert"></span>
+                      <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="copy-daemon-failure" data-i18n="daemon.copyFailure">Copy Diagnostic</button>
+                    </div>
+                  </div>
+
+                  <div id="daemon-unreachable-box" class="mk-callout" data-tone="warning" hidden>
+                    <span id="daemon-unreachable-text" data-i18n="daemon.unreachableDefault">Engine control socket is currently unreachable. Please refresh shortly or restart the service.</span>
+                  </div>
+                </div>
+
+                <div class="path" aria-label="Engine connection pipeline" data-i18n-aria-label="path.ariaLabel">
+                  <div class="node">
+                    <span class="node-cap" data-i18n="path.accountsCap">Telegram Accounts</span>
+                    <div id="engine-accounts-list" class="stack" style="gap: 4px"></div>
+                  </div>
+                  <span id="engine-link-a" class="link" data-on="0" role="img" aria-label="No active accounts"></span>
+                  <div class="node">
+                    <span class="node-cap" data-i18n="daemon.cardTitle">Telegram Engine</span>
+                    <span id="engine-node-load" class="node-val">—</span>
+                    <span id="engine-node-load-text" class="note cut"></span>
+                  </div>
+                  <span id="engine-link-b" class="link" data-on="0" role="img" aria-label="Not connected to morning"></span>
+                  <div class="node">
+                    <span class="node-cap">morning</span>
+                    <span id="engine-node-morning" class="node-val">—</span>
+                    <span id="engine-node-morning-text" class="note cut" data-i18n="path.morningAuto">Connects automatically when accounts run</span>
+                  </div>
+                </div>
+
+                <div class="stack foot">
+                  <div class="flex-line between">
+                    <span class="note" data-i18n="daemon.detailsSummary">Phase, socket &amp; local data directory</span>
+                    <button id="btn-daemon-details" type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="daemon-details" aria-controls="daemon-details-panel" aria-expanded="false" data-i18n="common.details">Details</button>
+                  </div>
+                  <div id="daemon-details-panel" class="engine-details-body" hidden>
+                    <dl class="mk-kv">
+                      <dt data-i18n="kv.phase">Phase</dt>
+                      <dd id="kv-phase">—</dd>
+                      <dt data-i18n="kv.desired">Desired State</dt>
+                      <dd id="kv-desired">—</dd>
+                      <dt data-i18n="kv.restarts">Restarts</dt>
+                      <dd id="kv-restarts">0</dd>
+                      <dt data-i18n="kv.started">Started At</dt>
+                      <dd id="kv-started">—</dd>
+                      <dt data-i18n="kv.control">Socket</dt>
+                      <dd id="kv-control">—</dd>
+                      <dt data-i18n="kv.morning">morning Connection</dt>
+                      <dd id="kv-morning">—</dd>
+                      <dt data-i18n="kv.datadir">Data Directory</dt>
+                      <dd><code id="kv-datadir" class="mk-code">—</code></dd>
+                    </dl>
+                  </div>
+                </div>
+              </section>
+
+              <div class="duo even">
+                <section id="version-card" class="mk-card panel pad stack stat-card" aria-label="Engine Version" data-i18n-aria-label="version.cardTitle">
+                  <div class="flex-line between" style="min-height: 20px">
+                    <h2 class="h" data-i18n="version.cardTitle">Engine Version</h2>
+                    <span id="version-badge" class="mk-badge" data-tone="neutral" hidden></span>
+                  </div>
+                  <div>
+                    <p id="kv-version" class="big num">—</p>
+                    <div class="flex-line note stat-sub">
+                      <span id="engine-update-status" role="status" data-i18n="engine.notChecked">Not checked yet</span>
+                      <button id="btn-engine-recheck" type="button" class="mk-btn icon-btn" data-variant="ghost" data-size="sm" data-action="engine-update-check" aria-label="Check for Updates" data-i18n-aria-label="engine.checkUpdate">
+                        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                          <path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>
+                        </svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="mk-row stat-actions">
+                    <button id="btn-engine-check" type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="engine-update-check" data-i18n="engine.checkUpdate">Check for Updates</button>
+                    <button id="btn-engine-apply" type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="engine-update-apply" hidden data-i18n="engine.updateBtn">Update Engine</button>
+                  </div>
+                </section>
+
+                <section id="overview-storage-card" class="mk-card panel pad stack stat-card" aria-label="Local Storage" data-i18n-aria-label="overviewStorage.cardTitle">
+                  <div class="flex-line between" style="min-height: 20px">
+                    <h2 class="h" data-i18n="overviewStorage.cardTitle">Local Storage</h2>
+                  </div>
+                  <div class="stack" style="gap: 8px">
+                    <p id="overview-storage-total" class="big num">—</p>
+                    <div id="overview-storage-bar" class="bar slim" aria-hidden="true"></div>
+                    <p id="overview-storage-breakdown" class="note num" data-i18n="overviewStorage.loading">Loading storage stats…</p>
+                  </div>
+                  <div class="mk-row stat-actions">
+                    <button type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-nav="storage" data-i18n="overviewStorage.manageBtn">Manage Storage</button>
+                  </div>
+                </section>
+              </div>
+
+              <div class="duo">
+                <section id="overview-accounts-card" class="mk-card panel stack" aria-label="Accounts" data-i18n-aria-label="overviewAccounts.cardTitle">
+                  <div class="flex-line between overview-card-head">
+                    <h2 class="h" data-i18n="overviewAccounts.cardTitle">Accounts</h2>
+                    <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-nav="accounts" data-i18n="overviewAccounts.manageBtn">Manage Accounts</button>
+                  </div>
+                  <div class="stack overview-pulse-wrap">
+                    <p id="overview-accounts-summary" class="note num"></p>
+                    <div id="overview-accounts-pulse" class="pulse" role="img" aria-label="Account status distribution"></div>
+                  </div>
+                  <div id="overview-accounts-rows" class="stack"></div>
+                </section>
+
+                <section id="overview-proxy-card" class="mk-card panel stack" aria-label="Network Proxy" data-i18n-aria-label="proxy.sectionTitle">
+                  <div class="flex-line between overview-side-head">
+                    <h2 class="h" data-i18n="proxy.sectionTitle">Network Proxy</h2>
+                    <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-nav="proxy" data-i18n="overviewProxy.configureBtn">Configure</button>
+                  </div>
+                  <div id="overview-proxy-rows" class="stack"></div>
+                </section>
+              </div>
+            </div>
+
+            <!-- Accounts panel -->
+            <div id="panel-accounts" class="mk-stack" data-panel="accounts" hidden>
+              <section class="mk-card mk-stack" aria-labelledby="accounts-card-title">
+                <div class="mk-row">
+                  <div class="grow">
+                    <div class="title">
+                      <h2 id="accounts-card-title" data-i18n="accounts.sectionTitle">Telegram Accounts</h2>
+                      <span id="accounts-summary-badge" class="mk-badge" data-tone="neutral" hidden></span>
+                    </div>
+                    <p data-i18n="accounts.subtitle">Connect personal accounts and bots to morning</p>
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="refresh-status">
+                      <mk-icon name="refresh-cw" size="13"></mk-icon>
+                      <span data-i18n="common.refresh">Refresh</span>
+                    </button>
+                    <button id="btn-toggle-add" type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="toggle-add-wizard" aria-expanded="false" aria-controls="add-account-card">
+                      <mk-icon name="plus" size="13"></mk-icon>
+                      <span data-i18n="accounts.addBtn">Add Account</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Add account wizard -->
+              <section id="add-account-card" class="mk-card mk-stack" aria-label="Add Telegram Account" data-i18n-aria-label="wizard.ariaLabel" hidden>
+                <div class="mk-toolbar">
+                  <div class="mk-tabs">
+                    <div role="tablist" aria-label="Sign-in method" data-i18n-aria-label="wizard.tablistAria">
+                      <button type="button" role="tab" data-wizard-tab="bot" aria-selected="true" data-i18n="wizard.tabBot">Bot</button>
+                      <button type="button" role="tab" data-wizard-tab="qr" aria-selected="false" data-i18n="wizard.tabQR">Personal QR</button>
+                      <button type="button" role="tab" data-wizard-tab="phone" aria-selected="false" data-i18n="wizard.tabPhone">Personal Phone</button>
+                    </div>
+                  </div>
+                  <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="close-add-wizard" aria-label="Close wizard" data-i18n-aria-label="wizard.closeAria">
+                    <mk-icon name="x" size="14"></mk-icon>
+                  </button>
+                </div>
+
+                <div id="wizard-error" class="mk-callout" data-tone="danger" role="alert" hidden></div>
+
+                <!-- Bot tab -->
+                <div id="wizard-bot" class="mk-stack" data-wizard-pane="bot">
+                  <p class="note" data-i18n="wizard.botDesc">Enter the Bot Token from @BotFather. The token is passed only over redacted stdin and never written to logs or command arguments.</p>
+                  <div class="form-grid">
+                    <label class="field">
+                      <span class="field-label" data-i18n="wizard.botTokenLabel">Bot Token</span>
+                      <input id="bot-token-input" class="mk-input" type="password" autocomplete="off" placeholder="123456:ABC-DEF...">
+                    </label>
+                    <label class="field">
+                      <span class="field-label" data-i18n="wizard.labelOptional">Label (optional)</span>
+                      <input id="bot-label-input" class="mk-input" type="text" autocomplete="off" placeholder="e.g. Ops Notify Bot" data-i18n-placeholder="wizard.botLabelPlaceholder">
+                    </label>
+                  </div>
+                  <div id="bot-verify-result" class="bot-verify-card mk-stack" hidden></div>
+                  <div class="actions">
+                    <button type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="bot-verify" data-i18n="wizard.verifyToken">Verify Token</button>
+                    <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="bot-add" data-i18n="wizard.confirmAddBot">Add Bot</button>
+                    <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="close-add-wizard" data-i18n="common.cancel">Cancel</button>
+                  </div>
+                </div>
+
+                <!-- QR tab -->
+                <div id="wizard-qr" class="mk-stack" data-wizard-pane="qr" hidden>
+                  <p class="note" data-i18n="wizard.qrDesc">Scan the offline QR code rendered locally in your browser using the Telegram mobile app. No external QR services are called.</p>
+                  <div id="qr-start-form" class="mk-stack">
+                    <label class="field">
+                      <span class="field-label" data-i18n="wizard.labelOptional">Label (optional)</span>
+                      <input id="qr-label-input" class="mk-input" type="text" autocomplete="off" placeholder="Personal account label" data-i18n-placeholder="wizard.personalLabelPlaceholder">
+                    </label>
+                    <div class="actions">
+                      <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="qr-start" data-i18n="wizard.generateQR">Generate Login QR</button>
+                      <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="close-add-wizard" data-i18n="common.cancel">Cancel</button>
+                    </div>
+                  </div>
+                  <div id="qr-active-box" class="qr-layout" hidden>
+                    <div id="qr-svg-wrap" class="qr-box" aria-label="Telegram login QR code" data-i18n-aria-label="wizard.qrAria"></div>
+                    <div class="mk-stack grow">
+                      <div class="title">
+                        <span class="mk-spinner" aria-hidden="true"></span>
+                        <strong id="qr-status-text" data-i18n="wizard.qrWaiting">Waiting for mobile scan confirmation…</strong>
+                      </div>
+                      <p id="qr-countdown" class="note" data-i18n="wizard.qrAutoRefresh">QR code refreshes automatically when expired</p>
+                      <ol class="qr-steps">
+                        <li><span class="qr-step-num" aria-hidden="true">1</span><span data-i18n="wizard.qrStep1">Open Telegram on your phone</span></li>
+                        <li><span class="qr-step-num" aria-hidden="true">2</span><span data-i18n="wizard.qrStep2">Settings › Devices › Link Desktop Device</span></li>
+                        <li><span class="qr-step-num" aria-hidden="true">3</span><span data-i18n="wizard.qrStep3">Scan the QR code above</span></li>
+                      </ol>
+                      <div class="actions">
+                        <button type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="qr-refresh" data-i18n="wizard.qrRefresh">Refresh Now</button>
+                        <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="qr-cancel" data-i18n="wizard.cancelLogin">Cancel Login</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Phone tab -->
+                <div id="wizard-phone" class="mk-stack" data-wizard-pane="phone" hidden>
+                  <p class="note" data-i18n="wizard.phoneDesc">Sign in with an international phone number (e.g. +12025550100). If email binding or paid SMS is required, switch to QR login.</p>
+                  <div id="phone-step-start" class="mk-stack">
+                    <div class="form-grid">
+                      <label class="field">
+                        <span class="field-label" data-i18n="wizard.phoneLabel">Phone Number</span>
+                        <input id="phone-number-input" class="mk-input" type="tel" autocomplete="off" placeholder="+12025550100">
+                      </label>
+                      <label class="field">
+                        <span class="field-label" data-i18n="wizard.labelOptional">Label (optional)</span>
+                        <input id="phone-label-input" class="mk-input" type="text" autocomplete="off" placeholder="Personal account label" data-i18n-placeholder="wizard.personalLabelPlaceholder">
+                      </label>
+                    </div>
+                    <div class="actions">
+                      <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="phone-start" data-i18n="wizard.sendCode">Send Code</button>
+                      <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="close-add-wizard" data-i18n="common.cancel">Cancel</button>
+                    </div>
+                  </div>
+
+                  <div id="phone-step-code" class="mk-stack" hidden>
+                    <div class="list-item-head">
+                      <span class="note"><span data-i18n="wizard.phoneDisplayPrefix">Phone</span> <strong id="phone-masked-display"></strong></span>
+                      <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="phone-change-number" data-i18n="wizard.changePhone">Change Number</button>
+                    </div>
+                    <div id="phone-code-channel" class="phone-channel-list" aria-live="polite"></div>
+                    <div id="phone-code-hint" class="mk-callout" data-tone="neutral"></div>
+                    <div class="mk-row">
+                      <input id="phone-code-input" class="mk-input grow-input" type="text" inputmode="numeric" autocomplete="one-time-code" placeholder="Enter verification code" data-i18n-placeholder="wizard.codePlaceholder">
+                      <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="phone-submit-code" data-i18n="wizard.submitCode">Submit Code</button>
+                      <button id="btn-phone-resend" type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="phone-resend" data-i18n="wizard.resend">Resend</button>
+                      <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="auth-cancel" data-i18n="common.cancel">Cancel</button>
+                    </div>
+                  </div>
+
+                  <div id="phone-fallback-qr" class="mk-callout" data-tone="warning" hidden>
+                    <div class="mk-toolbar">
+                      <span id="phone-fallback-text" class="grow"></span>
+                      <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="switch-to-qr" data-i18n="wizard.switchToQR">Use QR Login</button>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- Shared 2FA password step -->
+                <div id="wizard-2fa" class="mk-stack" hidden>
+                  <div class="mk-callout" data-tone="neutral">
+                    <strong data-i18n="wizard.twofaTitle">Two-Factor Authentication (2FA) Required</strong>
+                    <span id="twofa-hint-text" class="note"></span>
+                  </div>
+                  <div class="mk-row">
+                    <input id="twofa-password-input" class="mk-input grow-input" type="password" autocomplete="off" placeholder="Enter Telegram 2FA password" data-i18n-placeholder="wizard.twofaPlaceholder">
+                    <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="submit-2fa" data-i18n="wizard.verifySignIn">Verify &amp; Sign In</button>
+                    <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="auth-cancel" data-i18n="common.cancel">Cancel</button>
+                  </div>
+                </div>
+              </section>
+
+              <!-- Accounts list -->
+              <div id="accounts-list" class="mk-stack"></div>
+            </div>
+
+            <!-- Proxy panel -->
+            <div id="panel-proxy" class="mk-stack" data-panel="proxy" hidden>
+              <section class="mk-card mk-stack" aria-labelledby="proxy-section-title">
+                <div class="mk-row">
+                  <div class="grow">
+                    <div class="title">
+                      <h2 id="proxy-section-title" data-i18n="proxy.sectionTitle">Network Proxy</h2>
+                      <span id="proxy-secret-badge" class="mk-badge" data-tone="neutral">No saved credentials</span>
+                    </div>
+                    <p data-i18n="proxy.desc">All Telegram accounts share this proxy configuration. Saved passwords and secrets are never echoed; click "Test Connection" to check reachability and latency.</p>
+                  </div>
+                </div>
+
+                <hr class="mk-divider">
+
+                <label class="field">
+                  <span class="field-label" data-i18n="proxy.modeLabel">Proxy Mode</span>
+                  <select id="proxy-mode" class="mk-select">
+                    <option value="system" data-i18n="proxy.optSystem">System Proxy (default)</option>
+                    <option value="direct" data-i18n="proxy.optDirect">Direct</option>
+                    <option value="socks5" data-i18n="proxy.optSocks5">SOCKS5</option>
+                    <option value="http" data-i18n="proxy.optHttp">HTTP / CONNECT</option>
+                    <option value="mtproxy" data-i18n="proxy.optMtproxy">MTProxy (Personal MTProto only)</option>
+                  </select>
+                </label>
+
+                <div id="proxy-system-note" class="mk-callout" data-tone="neutral" hidden>
+                  <span>Automatically reads system proxy settings or environment variables (HTTPS_PROXY / ALL_PROXY).</span>
+                </div>
+
+                <div id="proxy-mtproxy-note" class="mk-callout" data-tone="warning" hidden>
+                  <span data-i18n="proxy.mtproxyNote">MTProxy only supports personal MTProto accounts. Bot HTTPS accounts will fail when MTProxy is selected.</span>
+                </div>
+
+                <div id="proxy-endpoint-fields" class="form-grid" hidden>
+                  <label class="field">
+                    <span class="field-label" data-i18n="proxy.hostLabel">Host</span>
+                    <input id="proxy-host" class="mk-input" type="text" autocomplete="off" placeholder="127.0.0.1">
+                  </label>
+                  <label class="field">
+                    <span class="field-label" data-i18n="proxy.portLabel">Port</span>
+                    <input id="proxy-port" class="mk-input" type="text" inputmode="numeric" autocomplete="off" placeholder="1080">
+                  </label>
+                </div>
+
+                <div id="proxy-auth-fields" class="form-grid" hidden>
+                  <label class="field">
+                    <span class="field-label" data-i18n="proxy.usernameLabel">Username (optional)</span>
+                    <input id="proxy-username" class="mk-input" type="text" autocomplete="off" placeholder="Leave blank if not required" data-i18n-placeholder="proxy.usernamePlaceholder">
+                  </label>
+                  <label class="field">
+                    <span class="field-label" data-i18n="proxy.passwordLabel">Password (optional)</span>
+                    <input id="proxy-password" class="mk-input" type="password" autocomplete="off" placeholder="Leave blank to keep unchanged">
+                  </label>
+                </div>
+
+                <div id="proxy-secret-field" class="field" hidden>
+                  <span class="field-label" data-i18n="proxy.secretLabel">MTProxy Secret</span>
+                  <input id="proxy-secret" class="mk-input" type="password" autocomplete="off" placeholder="Enter hex or Base64 secret">
+                </div>
+
+                <div id="proxy-test-result" class="mk-callout" data-tone="neutral" role="status" hidden></div>
+
+                <div class="actions">
+                  <button type="button" class="mk-btn" data-variant="primary" data-size="sm" data-action="proxy-save" data-i18n="proxy.saveBtn">Save Settings</button>
+                  <button type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="proxy-test" data-i18n="proxy.testBtn">Test Connection</button>
+                </div>
+              </section>
+            </div>
+
+            <!-- Storage panel -->
+            <div id="panel-storage" class="mk-stack" data-panel="storage" hidden>
+              <section class="mk-card panel stack" aria-labelledby="storage-section-title">
+                <div class="flex-line between pad">
+                  <div class="grow">
+                    <h2 id="storage-section-title" class="h" data-i18n="storage.sectionTitle">Storage &amp; Cleanup</h2>
+                    <p class="note" data-i18n="storage.summaryDesc">View local database and media cache usage across accounts.</p>
+                  </div>
+                  <button id="storage-refresh-btn" type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="storage-refresh" data-i18n="common.refresh">Refresh</button>
+                </div>
+
+                <div id="storage-error-wrap" class="engine-error-wrap" hidden>
+                  <div id="storage-error" class="mk-callout" data-tone="danger" role="alert" hidden></div>
+                </div>
+
+                <div class="flex-line wrap line storage-bar-panel">
+                  <div class="flex-line">
+                    <span class="note" data-i18n="storage.total">Total Usage</span>
+                    <strong id="storage-total" class="name num">—</strong>
+                  </div>
+                  <div id="storage-bar" class="bar" aria-hidden="true"></div>
+                  <div class="flex-line wrap note num" style="gap: 14px">
+                    <span class="flex-line" style="gap: 6px">
+                      <i class="sw c-db" aria-hidden="true"></i>
+                      <span data-i18n="storage.db">Database</span>
+                      <strong id="storage-db" class="name num">—</strong>
+                    </span>
+                    <span class="flex-line" style="gap: 6px">
+                      <i class="sw c-media" aria-hidden="true"></i>
+                      <span data-i18n="storage.media">Media Cache</span>
+                      <strong id="storage-media" class="name num">—</strong>
+                    </span>
+                  </div>
+                </div>
+
+                <div class="line pad">
+                  <div id="storage-accounts-list" class="item-list"></div>
+                </div>
+              </section>
+
+              <section aria-labelledby="storage-clean-title">
+                <h2 id="storage-clean-title" class="section-title" data-i18n="storage.cleanSectionTitle">Cache Cleanup</h2>
+                <div class="mk-card mk-stack">
+                  <div class="form-grid-3">
+                    <label class="field">
+                      <span class="field-label" data-i18n="storage.cleanTarget">Cleanup Target</span>
+                      <select id="clean-target" class="mk-select">
+                        <option value="media_cache" data-i18n="storage.targetMedia">Media Cache (keep metadata)</option>
+                        <option value="temp_files" data-i18n="storage.targetTemp">Temporary Files</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-label" data-i18n="storage.cleanAccount">Account</span>
+                      <select id="clean-account" class="mk-select">
+                        <option value="" data-i18n="storage.allAccounts">All Accounts</option>
+                      </select>
+                    </label>
+                    <label class="field">
+                      <span class="field-label" data-i18n="storage.olderThanDays">Older Than Days (optional)</span>
+                      <input id="clean-days" class="mk-input" type="text" inputmode="numeric" autocomplete="off" placeholder="0 for all" data-i18n-placeholder="storage.daysPlaceholder">
+                    </label>
+                  </div>
+                  <div class="actions">
+                    <button type="button" class="mk-btn" data-variant="secondary" data-size="sm" data-action="storage-clean">
+                      <mk-icon name="trash" size="13"></mk-icon>
+                      <span data-i18n="storage.cleanBtn">Clean Now</span>
+                    </button>
+                  </div>
+                </div>
+              </section>
+            </div>
+          </div>
+        </mk-scroll-view>
+      </div>
+    </mk-split-pane>
+
+    <div id="manual-copy" class="mk-strip" style="flex-shrink: 0" hidden>
+      <textarea id="selected-text" class="mk-textarea grow-input" readonly rows="2" aria-label="Manual copy" data-i18n-aria-label="common.manualCopyAria"></textarea>
+      <button type="button" class="mk-btn" data-variant="ghost" data-size="sm" data-action="dismiss-copy" data-i18n="common.done">Done</button>
+    </div>
+
+    <script src="./app.js"></script>
+  </body>
+</html>

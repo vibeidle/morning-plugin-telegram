@@ -1,0 +1,353 @@
+name: Release telegram-engine
+
+on:
+  push:
+    tags:
+      - 'engine/v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Release SemVer version (e.g. 0.1.0)'
+        required: true
+        type: string
+
+concurrency:
+  group: release-engine-${{ github.ref_name }}
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Resolve release metadata
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if [ "${GITHUB_EVENT_NAME}" = "push" ]; then
+            RAW="${GITHUB_REF_NAME#engine/}"
+          else
+            RAW="${INPUT_VERSION}"
+          fi
+          VERSION="${RAW#v}"
+          if [[ ! "${VERSION}" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "Invalid SemVer version: ${VERSION}" >&2
+            exit 1
+          fi
+          PRERELEASE="false"
+          if [[ "${VERSION}" == *-* ]]; then
+            PRERELEASE="true"
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=engine/v${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "prerelease=${PRERELEASE}" >> "${GITHUB_OUTPUT}"
+
+  build-and-release:
+    needs: prepare
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Verify embedded Channel View bundle & tests
+        working-directory: web/telegram-view
+        run: |
+          npm ci --no-audit --no-fund
+          npx tsc --noEmit
+          npm run lint
+          npm test
+          npm run build
+          rm -rf node_modules
+
+      - name: Verify committed internal/telegramui/dist matches rebuild
+        run: |
+          git diff --exit-code internal/telegramui/dist
+          if [ -n "$(git status --porcelain internal/telegramui/dist)" ]; then
+            echo "error: internal/telegramui/dist is out of sync with web/telegram-view source" >&2
+            exit 1
+          fi
+
+      - name: Run Go vet and race tests
+        env:
+          GOWORK: off
+        run: |
+          go vet ./...
+          go vet -tags testdouble ./...
+          go test -race -count=1 ./...
+          go test -race -count=1 -tags testdouble ./internal/mtproto/...
+
+      - name: Cross-compile pure-Go telegram-engine for all supported targets with XOR credentials
+        env:
+          GOWORK: off
+          VERSION: ${{ needs.prepare.outputs.version }}
+          TELEGRAM_BUILTIN_API_ID: ${{ secrets.TELEGRAM_BUILTIN_API_ID }}
+          TELEGRAM_BUILTIN_API_HASH: ${{ secrets.TELEGRAM_BUILTIN_API_HASH }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+
+          if [ -z "${TELEGRAM_BUILTIN_API_ID}" ] || [ -z "${TELEGRAM_BUILTIN_API_HASH}" ]; then
+            echo "error: TELEGRAM_BUILTIN_API_ID and TELEGRAM_BUILTIN_API_HASH secrets must be configured" >&2
+            exit 1
+          fi
+
+          TARGETS=(
+            "darwin/arm64"
+            "darwin/amd64"
+            "linux/amd64"
+            "linux/arm64"
+            "windows/amd64"
+          )
+
+          for target in "${TARGETS[@]}"; do
+            GOOS="${target%/*}"
+            GOARCH="${target#*/}"
+            BIN_NAME="telegram-engine"
+            if [ "${GOOS}" = "windows" ]; then
+              BIN_NAME="telegram-engine.exe"
+            fi
+
+            # Generate a fresh random XOR mask per binary target
+            LDFLAGS="$(TELEGRAM_BUILTIN_API_ID="${TELEGRAM_BUILTIN_API_ID}" \
+              TELEGRAM_BUILTIN_API_HASH="${TELEGRAM_BUILTIN_API_HASH}" \
+              TELEGRAM_VERSION="${VERSION}" \
+              bash scripts/gen-creds-ldflags.sh)"
+
+            STAGE="dist/stage_${GOOS}_${GOARCH}"
+            mkdir -p "${STAGE}"
+            CGO_ENABLED=0 GOOS="${GOOS}" GOARCH="${GOARCH}" go build -trimpath -ldflags "${LDFLAGS}" -o "${STAGE}/${BIN_NAME}" ./cmd/telegram-engine
+
+            # Ensure zero plaintext secret leakage in every built binary (avoid grep -q + pipefail SIGPIPE)
+            LEAK_COUNT="$(strings "${STAGE}/${BIN_NAME}" | grep -Fce "${TELEGRAM_BUILTIN_API_ID}" -e "${TELEGRAM_BUILTIN_API_HASH}" || true)"
+            if [ "${LEAK_COUNT:-0}" -gt 0 ]; then
+              echo "error: plaintext credentials detected in ${GOOS}/${GOARCH} binary!" >&2
+              exit 1
+            fi
+
+            if [ "${GOOS}" = "windows" ]; then
+              ARCHIVE="telegram-engine_${VERSION}_${GOOS}_${GOARCH}.zip"
+              (cd "${STAGE}" && zip -q "../${ARCHIVE}" "${BIN_NAME}")
+            else
+              ARCHIVE="telegram-engine_${VERSION}_${GOOS}_${GOARCH}.tar.gz"
+              tar -C "${STAGE}" -czf "dist/${ARCHIVE}" "${BIN_NAME}"
+            fi
+            rm -rf "${STAGE}"
+
+            SHA256="$(sha256sum "dist/${ARCHIVE}" | awk '{print $1}')"
+            echo "${SHA256}  ${ARCHIVE}" >> dist/checksums.txt
+          done
+
+      - name: Create or update GitHub Release (never steal Latest from plugin)
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ needs.prepare.outputs.tag }}
+          VERSION: ${{ needs.prepare.outputs.version }}
+          PRERELEASE: ${{ needs.prepare.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" \
+              dist/telegram-engine_"${VERSION}"_* \
+              dist/checksums.txt \
+              --clobber
+            gh release edit "${TAG}" \
+              --latest=false \
+              --prerelease="${PRERELEASE}"
+          else
+            EXTRA_FLAGS=(--latest=false)
+            if [ "${PRERELEASE}" = "true" ]; then
+              EXTRA_FLAGS+=(--prerelease)
+            fi
+            gh release create "${TAG}" \
+              dist/telegram-engine_"${VERSION}"_* \
+              dist/checksums.txt \
+              --title "telegram-engine v${VERSION}" \
+              --generate-notes \
+              "${EXTRA_FLAGS[@]}"
+          fi
+
+  update-engine-pointer:
+    needs: [prepare, build-and-release]
+    runs-on: ubuntu-latest
+    concurrency:
+      group: engine-manifest-pointer
+      cancel-in-progress: false
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Rebuild engine-manifest.json deterministically from all engine/v* Releases
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          gh api --paginate --slurp "repos/${REPO}/releases?per_page=100" > dist/raw-releases.json
+          python3 - dist/raw-releases.json dist/engine-releases-input.json "${GH_TOKEN}" <<'PY'
+          import json, pathlib, sys, time, urllib.error, urllib.request
+
+          pages = json.loads(pathlib.Path(sys.argv[1]).read_text(encoding="utf-8"))
+          out_path = pathlib.Path(sys.argv[2])
+          token = sys.argv[3]
+
+          all_releases = []
+          for page in pages:
+              if isinstance(page, list):
+                  all_releases.extend(page)
+              elif isinstance(page, dict):
+                  all_releases.append(page)
+
+          enriched = []
+          for rel in all_releases:
+              if not isinstance(rel, dict) or rel.get("draft"):
+                  continue
+              tag = str(rel.get("tag_name") or "")
+              if not tag.startswith("engine/v"):
+                  continue
+              checksums_asset = next(
+                  (a for a in (rel.get("assets") or []) if a.get("name") == "checksums.txt"),
+                  None,
+              )
+              checksums_text = ""
+              if not checksums_asset or not checksums_asset.get("url"):
+                  sys.stderr.write(f"warning: checksums.txt asset missing for {tag}; skipping release\n")
+              else:
+                  max_attempts = 3
+                  for attempt in range(1, max_attempts + 1):
+                      req = urllib.request.Request(
+                          checksums_asset["url"],
+                          headers={
+                              "Accept": "application/octet-stream",
+                              "User-Agent": "morning-plugin-telegram-release",
+                          },
+                      )
+                      req.add_unredirected_header("Authorization", f"Bearer {token}")
+                      try:
+                          with urllib.request.urlopen(req, timeout=30) as resp:
+                              checksums_text = resp.read().decode("utf-8")
+                          break
+                      except urllib.error.HTTPError as exc:
+                          if exc.code == 404:
+                              sys.stderr.write(
+                                  f"warning: checksums.txt not found for {tag} (HTTP 404); skipping release\n"
+                              )
+                              checksums_text = ""
+                              break
+                          if attempt < max_attempts:
+                              sys.stderr.write(
+                                  f"warning: transient error downloading checksums.txt for {tag} "
+                                  f"(HTTP {exc.code}, attempt {attempt}/{max_attempts}); retrying...\n"
+                              )
+                              time.sleep(attempt)
+                              continue
+                          sys.stderr.write(
+                              f"error: failed to download checksums.txt for {tag} after {max_attempts} attempts: "
+                              f"HTTP {exc.code}; aborting manifest rebuild to preserve existing engine-latest pointer.\n"
+                          )
+                          sys.exit(1)
+                      except (urllib.error.URLError, TimeoutError, OSError) as exc:
+                          if attempt < max_attempts:
+                              sys.stderr.write(
+                                  f"warning: network error downloading checksums.txt for {tag} "
+                                  f"({exc}, attempt {attempt}/{max_attempts}); retrying...\n"
+                              )
+                              time.sleep(attempt)
+                              continue
+                          sys.stderr.write(
+                              f"error: failed to download checksums.txt for {tag} after {max_attempts} attempts: "
+                              f"{exc}; aborting manifest rebuild to preserve existing engine-latest pointer.\n"
+                          )
+                          sys.exit(1)
+              rec = {
+                  "tag_name": tag,
+                  "draft": bool(rel.get("draft")),
+                  "prerelease": bool(rel.get("prerelease")),
+                  "published_at": rel.get("published_at") or rel.get("created_at") or "",
+                  "body": rel.get("body") or "",
+                  "assets": [
+                      {
+                          "name": a.get("name") or "",
+                          "size": int(a.get("size") or 0),
+                          "browser_download_url": a.get("browser_download_url") or "",
+                      }
+                      for a in (rel.get("assets") or [])
+                  ],
+                  "checksums": checksums_text,
+              }
+              enriched.append(rec)
+
+          out_path.write_text(json.dumps(enriched, indent=2) + "\n", encoding="utf-8")
+          PY
+
+          python3 scripts/update-manifest.py build-engine-manifest \
+            --input-json dist/engine-releases-input.json \
+            --out dist/engine-manifest.json \
+            --repo "${REPO}"
+
+      - name: Publish and verify engine-manifest.json on engine-latest pointer Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          HTTP_CODE="$(curl -sSL -o /dev/null -w '%{http_code}' \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${GH_TOKEN}" \
+            "https://api.github.com/repos/${REPO}/releases/tags/engine-latest")"
+          if [ "${HTTP_CODE}" = "404" ]; then
+            gh release create engine-latest \
+              --latest=false \
+              --title "telegram-engine Manifest Pointer" \
+              --notes "Rolling release pointer hosting engine-manifest.json for telegram-engine installers and auto-updater."
+          elif [ "${HTTP_CODE}" != "200" ]; then
+            echo "error: failed to inspect engine-latest release (HTTP ${HTTP_CODE})" >&2
+            exit 1
+          else
+            gh release edit engine-latest --latest=false
+          fi
+
+          LOCAL_SHA="$(sha256sum dist/engine-manifest.json | awk '{print $1}')"
+          DOWNLOAD_URL="https://github.com/${REPO}/releases/download/engine-latest/engine-manifest.json"
+          VERIFY_FILE="$(mktemp)"
+          trap 'rm -f "${VERIFY_FILE}"' EXIT
+
+          for attempt in 1 2 3; do
+            if ! gh release upload engine-latest dist/engine-manifest.json --clobber; then
+              echo "warning: upload failed on attempt ${attempt}" >&2
+              sleep $((attempt * 2))
+              continue
+            fi
+            sleep 2
+            if curl -fsSL -H "Authorization: Bearer ${GH_TOKEN}" "${DOWNLOAD_URL}" -o "${VERIFY_FILE}"; then
+              REMOTE_SHA="$(sha256sum "${VERIFY_FILE}" | awk '{print $1}')"
+              if [ "${REMOTE_SHA}" = "${LOCAL_SHA}" ]; then
+                echo "Verified engine-latest/engine-manifest.json SHA-256: ${LOCAL_SHA}"
+                exit 0
+              fi
+              echo "warning: SHA-256 mismatch on attempt ${attempt} (got ${REMOTE_SHA}, want ${LOCAL_SHA})" >&2
+            else
+              echo "warning: verification download failed on attempt ${attempt}" >&2
+            fi
+            sleep $((attempt * 2))
+          done
+          echo "error: failed to upload and verify engine-manifest.json after 3 attempts" >&2
+          exit 1

@@ -1,0 +1,31 @@
+{
+  "id": "123456789",
+  "indexingState": "indexed",
+  "name": "Bob Lin",
+  "avatarURL": "media://file_01mat7ydh5f0ttcc3869qe750m.jpg",
+  "contactID": "123456789",
+  "groupID": "",
+  "lastMessageTime": "2026-12-27T04:15:00Z",
+  "content": "See you at standup!",
+  "payload": {
+    "telegram": {
+      "chatType": "private",
+      "username": "bob_lin",
+      "pinned": true,
+      "pinnedOrder": 1,
+      "archived": false,
+      "muted": false,
+      "unreadCount": 2,
+      "unreadMentionsCount": 0,
+      "canPost": true,
+      "isForum": false,
+      "historySync": {
+        "state": "complete",
+        "syncedCount": 128,
+        "oldestMessageTime": "2026-11-01T08:00:00Z",
+        "retryAfterSeconds": 0,
+        "error": ""
+      }
+    }
+  }
+}

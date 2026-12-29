@@ -1,0 +1,145 @@
+{
+  "id": "4201",
+  "sessionID": "-1001987654321",
+  "sessionName": "Release Announcements",
+  "senderID": "987654321",
+  "senderName": "Alice Chen",
+  "isSelf": false,
+  "isMentionSelf": true,
+  "time": "2026-12-27T04:05:00Z",
+  "type": "text",
+  "content": "🚀 Hello @alice! Check Morning docs and /status.",
+  "media": [
+    {
+      "url": "media://file_01mat7ydh5f16rnbdzzpwp67cn.jpg",
+      "type": "image",
+      "name": "release-banner.jpg",
+      "mimeType": "image/jpeg",
+      "size": 245760,
+      "width": 1280,
+      "height": 720
+    }
+  ],
+  "mentions": [
+    {
+      "contactID": "987654321",
+      "name": "@alice",
+      "isSelf": true,
+      "all": false
+    }
+  ],
+  "replyTo": "4199",
+  "payload": {
+    "quote": {
+      "messageID": "4199",
+      "senderID": "123456789",
+      "senderName": "Bob Lin",
+      "time": "2026-12-27T04:00:00Z",
+      "type": "text",
+      "content": "When is the release ready?"
+    },
+    "link": {
+      "url": "https://example.com/docs",
+      "title": "Morning Docs",
+      "description": "Channel protocol and plugin handbook"
+    },
+    "telegram": {
+      "groupedId": "13948123456789012",
+      "entities": [
+        {
+          "type": "bold",
+          "offset": 3,
+          "length": 5
+        },
+        {
+          "type": "mention",
+          "offset": 9,
+          "length": 6
+        },
+        {
+          "type": "text_link",
+          "offset": 23,
+          "length": 12,
+          "url": "https://example.com/docs"
+        },
+        {
+          "type": "bot_command",
+          "offset": 40,
+          "length": 7
+        }
+      ],
+      "hasMediaSpoiler": true,
+      "isVideoNote": false,
+      "isAnimation": false,
+      "waveform": [0, 12, 31, 18, 4],
+      "editedAt": "2026-12-27T04:10:00Z",
+      "canEdit": true,
+      "views": 120,
+      "forwards": 5,
+      "postAuthor": "Admin",
+      "replies": {
+        "count": 4,
+        "discussionSessionID": "-1001234567890",
+        "discussionRootMessageID": "55",
+        "canComment": true
+      },
+      "forward": {
+        "fromId": "12345",
+        "fromName": "Alice",
+        "date": "2026-12-26T10:00:00Z"
+      },
+      "inlineKeyboard": [
+        [
+          {
+            "text": "Open Docs",
+            "kind": "url",
+            "url": "https://example.com/docs"
+          },
+          {
+            "text": "Approve",
+            "kind": "callback",
+            "callbackData": "release:approve:4201"
+          }
+        ]
+      ],
+      "reactions": [
+        {
+          "emoji": "👍",
+          "count": 2,
+          "chosen": true
+        },
+        {
+          "customEmojiId": "5368324170671202286",
+          "customEmojiRef": "media://file_01mat7ydh5f1d83w87sa83yjqk.webp",
+          "count": 1,
+          "chosen": false
+        }
+      ],
+      "poll": {
+        "pollId": "9001",
+        "question": "Lunch?",
+        "closed": false,
+        "publicVoters": false,
+        "multipleChoice": false,
+        "quiz": false,
+        "totalVoters": 5,
+        "correctOptionIds": [],
+        "solution": "",
+        "options": [
+          {
+            "optionId": "0",
+            "text": "Ramen",
+            "voterCount": 3,
+            "chosen": true
+          },
+          {
+            "optionId": "1",
+            "text": "Sushi",
+            "voterCount": 2,
+            "chosen": false
+          }
+        ]
+      }
+    }
+  }
+}

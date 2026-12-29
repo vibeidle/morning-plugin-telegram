@@ -1,0 +1,41 @@
+{
+  "id": "7123456",
+  "indexingState": "indexed",
+  "name": "Morning Ops Bot",
+  "avatarURL": "media://file_01mat7ydh5exr98xxzp33e38ph.jpg",
+  "contactID": "7123456",
+  "groupID": "",
+  "lastMessageTime": "2026-12-27T04:10:00Z",
+  "content": "/status",
+  "payload": {
+    "telegram": {
+      "chatType": "bot",
+      "username": "morning_ops_bot",
+      "pinned": false,
+      "pinnedOrder": 0,
+      "archived": false,
+      "muted": false,
+      "unreadCount": 0,
+      "unreadMentionsCount": 0,
+      "canPost": true,
+      "isForum": false,
+      "botCommands": [
+        {
+          "command": "start",
+          "description": "开始对话"
+        },
+        {
+          "command": "status",
+          "description": "查看服务状态"
+        }
+      ],
+      "historySync": {
+        "state": "idle",
+        "syncedCount": 24,
+        "oldestMessageTime": "2026-12-20T00:00:00Z",
+        "retryAfterSeconds": 0,
+        "error": ""
+      }
+    }
+  }
+}

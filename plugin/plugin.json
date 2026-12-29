@@ -1,0 +1,417 @@
+{
+  "name": "telegram",
+  "version": "0.0.1",
+  "engines": {
+    "morning": ">=0.0.4"
+  },
+  "title": "Telegram",
+  "titles": {
+    "en": "Telegram",
+    "zh-Hans": "Telegram"
+  },
+  "description": "Connect and manage your Telegram personal accounts and bots in morning, including local engine setup, network proxy, and storage cleanup.",
+  "descriptions": {
+    "en": "Connect and manage your Telegram personal accounts and bots in morning, including local engine setup, network proxy, and storage cleanup.",
+    "zh-Hans": "在 morning 中接入并管理你的 Telegram 个人号与 Bot 账号，支持本地引擎、网络代理与存储清理。"
+  },
+  "icon": {
+    "viewBox": "0 0 24 24",
+    "mode": "fill",
+    "path": "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
+  },
+  "author": "vibeidle",
+  "homepage": "https://github.com/vibeidle/morning-plugin-telegram",
+  "repository": "https://github.com/vibeidle/morning-plugin-telegram",
+  "license": "AGPL-3.0-or-later",
+  "keywords": ["telegram", "channel", "bot", "mtproto"],
+  "visibility": "admin",
+  "permissions": ["exec"],
+  "docs": ["README.md"],
+  "ui": {
+    "pages": [
+      {
+        "id": "main",
+        "entry": "view/index.html",
+        "assets": ["view/app.js", "view/style.css"],
+        "title": "Telegram",
+        "titles": {
+          "en": "Telegram",
+          "zh-Hans": "Telegram"
+        },
+        "icon": {
+          "viewBox": "0 0 24 24",
+          "mode": "fill",
+          "path": "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
+        },
+        "keepAlive": true
+      }
+    ],
+    "actions": [
+      {
+        "id": "manage-telegram",
+        "placement": "channel.header",
+        "channelTypes": ["telegram"],
+        "title": "Manage Telegram",
+        "titles": {
+          "en": "Manage Telegram",
+          "zh-Hans": "管理 Telegram",
+          "zh-CN": "管理 Telegram"
+        },
+        "icon": {
+          "viewBox": "0 0 24 24",
+          "mode": "fill",
+          "path": "M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"
+        },
+        "open": "main"
+      }
+    ],
+    "server": {
+      "entry": "functions/server.js",
+      "handlers": {
+        "status": {
+          "description": "Read telegram-engine installation state, managed daemon status, accounts list, and proxy summary.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "properties": {
+              "installed": { "type": "boolean" },
+              "ok": { "type": "boolean" }
+            },
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "daemon-control": {
+          "description": "Start, stop, or restart the telegram-engine daemon via morning managed services.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["action"],
+            "properties": {
+              "action": { "enum": ["start", "stop", "restart"] }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "engine-install": {
+          "description": "Download, verify SHA-256, and install the telegram-engine binary from the engine-latest release manifest.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "checkOnly": { "type": "boolean" },
+              "channel": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "engine-update": {
+          "description": "Check for or apply telegram-engine updates and automatically restart the managed daemon if running.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["action"],
+            "properties": {
+              "action": { "enum": ["check", "apply"] },
+              "channel": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "account-verify-bot": {
+          "description": "Verify a Telegram Bot Token over stdin and inspect its Privacy Mode status.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["botToken"],
+            "properties": {
+              "botToken": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "account-add-bot": {
+          "description": "Add a Telegram Bot account by passing the Bot Token over stdin.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["botToken"],
+            "properties": {
+              "botToken": { "type": "string", "minLength": 1 },
+              "label": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "account-auth-qr-start": {
+          "description": "Start a personal account QR login flow and return an offline QR URI with expiration time.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "label": { "type": "string" },
+              "apiID": { "type": "integer", "minimum": 1 },
+              "apiHash": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "account-auth-qr-poll": {
+          "description": "Poll the status of an active personal account QR login flow.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["authSessionID"],
+            "properties": {
+              "authSessionID": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "account-auth-qr-cancel": {
+          "description": "Cancel an in-progress personal account login flow.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["authSessionID"],
+            "properties": {
+              "authSessionID": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "account-auth-phone-start": {
+          "description": "Start a personal account phone verification code login flow over stdin.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["phone"],
+            "properties": {
+              "phone": { "type": "string", "minLength": 1 },
+              "label": { "type": "string" },
+              "apiID": { "type": "integer", "minimum": 1 },
+              "apiHash": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "account-auth-phone-code": {
+          "description": "Submit a phone or email login verification code over stdin.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["authSessionID", "code"],
+            "properties": {
+              "authSessionID": { "type": "string", "minLength": 1 },
+              "code": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "account-auth-phone-resend": {
+          "description": "Resend the personal account login verification code.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["authSessionID"],
+            "properties": {
+              "authSessionID": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "account-auth-2fa": {
+          "description": "Submit the personal account two-factor authentication (2FA) password over stdin.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["authSessionID", "password"],
+            "properties": {
+              "authSessionID": { "type": "string", "minLength": 1 },
+              "password": { "type": "string", "minLength": 1 }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "account-control": {
+          "description": "Start, stop, reconnect, log out, reset cache, or remove a Telegram account.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["id", "action"],
+            "properties": {
+              "id": { "type": "string", "minLength": 1 },
+              "action": { "enum": ["start", "stop", "reconnect", "remove", "logout", "reset"] },
+              "purge": { "type": "boolean" },
+              "force": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "proxy-get": {
+          "description": "Read the global proxy configuration summary without echoing saved passwords or secrets.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "proxy-set": {
+          "description": "Save global proxy settings over stdin.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["mode"],
+            "properties": {
+              "mode": { "enum": ["system", "direct", "socks5", "http", "mtproxy"] },
+              "host": { "type": "string" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "username": { "type": "string" },
+              "password": { "type": "string" },
+              "secret": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "proxy-test": {
+          "description": "Test global proxy connectivity and latency over stdin.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["mode"],
+            "properties": {
+              "mode": { "enum": ["system", "direct", "socks5", "http", "mtproxy"] },
+              "host": { "type": "string" },
+              "port": { "type": "integer", "minimum": 1, "maximum": 65535 },
+              "username": { "type": "string" },
+              "password": { "type": "string" },
+              "secret": { "type": "string" },
+              "useSavedSecret": { "type": "boolean" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false,
+          "redactInput": true
+        },
+        "storage-stats": {
+          "description": "Query local SQLite database and media cache disk usage statistics.",
+          "inputSchema": {
+            "type": "object",
+            "properties": {
+              "account": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "storage-clean": {
+          "description": "Clean local media cache or temporary files.",
+          "inputSchema": {
+            "type": "object",
+            "required": ["target"],
+            "properties": {
+              "target": { "enum": ["media_cache", "temp_files"] },
+              "olderThanDays": { "type": "integer", "minimum": 0 },
+              "account": { "type": "string" }
+            },
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        },
+        "doctor": {
+          "description": "Run local environment and control-channel diagnostics.",
+          "inputSchema": {
+            "type": "object",
+            "additionalProperties": false
+          },
+          "outputSchema": {
+            "type": "object",
+            "additionalProperties": true
+          },
+          "readOnly": false
+        }
+      }
+    }
+  }
+}

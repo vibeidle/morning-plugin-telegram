@@ -1,0 +1,554 @@
+@import "tailwindcss";
+@source not "**/*.test.*";
+@source not "./test";
+
+/* Class-based and data-theme dark mode and host-synchronized responsive variants toggled on <html> by bridge.js. */
+@custom-variant dark (&:where(.dark, .dark *, [data-theme="dark"], [data-theme="dark"] *));
+@custom-variant docked (&:where([data-morning-docked], [data-morning-docked] *));
+@custom-variant subnav (&:where([data-morning-subnav], [data-morning-subnav] *));
+@custom-variant wide (&:where([data-morning-wide], [data-morning-wide] *));
+
+/* Consume Morning's 33 frozen public --morning-* semantic tokens directly via Tailwind v4 @theme. */
+@theme inline {
+  --breakpoint-docked: 720px;
+  --breakpoint-subnav: 960px;
+  --breakpoint-wide: 1240px;
+
+  --text-xs: 12px;
+  --text-sm: 13px;
+  --text-base: 14px;
+  --text-lg: 18px;
+
+  --color-background: var(--morning-background, light-dark(#ffffff, #19191b));
+  --color-foreground: var(--morning-foreground, light-dark(#1c1c21, #ededf1));
+  --color-muted: var(--morning-muted, light-dark(#f1f1f4, #27272b));
+  --color-muted-foreground: var(--morning-muted-foreground, light-dark(#63636b, #9c9ca6));
+  --color-faint: var(--morning-faint, light-dark(#85858d, #85858f));
+  --color-card: var(--morning-card, light-dark(#ffffff, #202024));
+  --color-card-foreground: var(--morning-card-foreground, light-dark(#1c1c21, #ededf1));
+  --color-popover: var(--morning-popover, light-dark(#ffffff, #242428));
+  --color-popover-foreground: var(--morning-popover-foreground, light-dark(#1c1c21, #ededf1));
+
+  --color-border: var(--morning-border, light-dark(#e5e5ea, #2e2e34));
+  --color-border-subtle: var(--morning-border-subtle, light-dark(#ededf1, #26262b));
+  --color-input: var(--morning-input, light-dark(#d8d8de, #3a3a40));
+  --color-ring: var(--morning-ring, light-dark(#707079, #a1a1aa));
+
+  --color-hover: var(--morning-hover, light-dark(rgb(28 28 33 / 0.055), rgb(255 255 255 / 0.06)));
+  --color-active: var(--morning-active, light-dark(rgb(28 28 33 / 0.095), rgb(255 255 255 / 0.11)));
+  --color-selected: var(--morning-selected, light-dark(#ededf1, #2c2c32));
+
+  --color-primary: var(--morning-primary, light-dark(#1c1c21, #ededf1));
+  --color-primary-foreground: var(--morning-primary-foreground, light-dark(#ffffff, #18181b));
+  --color-primary-soft: var(--morning-primary-soft, light-dark(#ededf1, #2c2c32));
+  --color-destructive: var(--morning-destructive, light-dark(#d13b3b, #f28b82));
+  --color-destructive-foreground: var(--morning-destructive-foreground, light-dark(#ffffff, #0d1626));
+  --color-destructive-soft: var(--morning-destructive-soft, light-dark(#fbe9e7, #3a1d1b));
+  --color-success: var(--morning-success, light-dark(#189a58, #6fd99b));
+  --color-success-soft: var(--morning-success-soft, light-dark(#e2f1e7, #16301f));
+  --color-warning: var(--morning-warning, light-dark(#b45309, #f2b544));
+  --color-warning-soft: var(--morning-warning-soft, light-dark(#fbf0dc, #33280f));
+
+  --color-scrim: var(--morning-scrim, light-dark(rgb(15 15 15 / 0.32), rgb(0 0 0 / 0.5)));
+  --color-mark: var(--morning-mark, light-dark(#1c1c21, #ededf1));
+
+  --shadow-popover: var(--morning-shadow-popover, 0 0 0 0.5px rgb(20 22 30 / 0.10), 0 2px 8px rgb(20 22 30 / 0.06), 0 16px 40px rgb(20 22 30 / 0.14));
+  --shadow-dialog: var(--morning-shadow-dialog, 0 0 0 0.5px rgb(20 22 30 / 0.10), 0 24px 64px -12px rgb(15 15 15 / 0.28));
+
+  --radius-control: var(--morning-radius-control, 6px);
+  --radius-card: var(--morning-radius-card, 8px);
+  --radius-dialog: var(--morning-radius-dialog, 12px);
+
+  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+
+@layer base {
+  * {
+    border-color: var(--color-border);
+    scrollbar-width: thin;
+    scrollbar-color: color-mix(in oklch, var(--color-muted-foreground) 35%, transparent) transparent;
+  }
+
+  html,
+  body,
+  #root {
+    height: 100%;
+    width: 100%;
+    margin: 0;
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  html {
+    color-scheme: light;
+    /* Telegram brand accent and prototype-aligned derived tints (morning.css). */
+    --tg-brand: #087cae;
+    --tg-ink: #0b6d99;
+    --tg-brand-soft: #e6f1f6;
+    --tg-brand-border: #9ccbdf;
+    --tg-surface: #fafafb;
+    accent-color: var(--tg-brand);
+  }
+
+  html.dark,
+  html[data-theme="dark"],
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --tg-brand: #5bc0eb;
+    --tg-ink: #7accf0;
+    --tg-brand-soft: #1f2d35;
+    --tg-brand-border: #35586a;
+    --tg-surface: #1c1c1f;
+    accent-color: var(--tg-brand);
+  }
+
+  body {
+    @apply bg-background text-sm leading-normal text-foreground font-sans antialiased;
+    font-feature-settings: "cv11", "ss01";
+  }
+
+  ::selection {
+    background: color-mix(in oklch, var(--color-primary) 22%, transparent);
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+
+  input[type="search"]::-webkit-search-decoration,
+  input[type="search"]::-webkit-search-cancel-button,
+  input[type="search"]::-webkit-search-results-button,
+  input[type="search"]::-webkit-search-results-decoration {
+    -webkit-appearance: none;
+    appearance: none;
+  }
+}
+
+@layer utilities {
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .wrap-anywhere {
+    overflow-wrap: anywhere;
+  }
+
+  .tg-surface {
+    background-color: var(--tg-surface);
+    --tg-ring-bg: var(--tg-surface);
+  }
+
+  .tg-ring-selected {
+    --tg-ring-bg: var(--color-selected);
+  }
+
+  .tg-ring-popover {
+    --tg-ring-bg: var(--color-popover);
+  }
+
+  .tg-row-ids {
+    flex: 1 1 0%;
+    min-width: 0;
+    height: 20px;
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 5px;
+    overflow: hidden;
+    align-items: baseline;
+  }
+
+  .tg-row-ids-name {
+    max-width: 100%;
+  }
+
+  .tg-row-ids-handle {
+    flex: 1 1 58px;
+    line-height: 20px;
+  }
+
+  .tg-av-badge {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 17px;
+    height: 17px;
+    border-radius: 9999px;
+    background-color: var(--tg-ring-bg, var(--color-background));
+    color: var(--color-muted-foreground);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .tg-search-mark {
+    background-color: color-mix(in srgb, var(--color-warning) 24%, transparent);
+    color: var(--color-foreground);
+    border-radius: 2px;
+    padding: 0 1px;
+  }
+
+  .tg-folders-mask-right {
+    mask-image: linear-gradient(to right, black calc(100% - 20px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, black calc(100% - 20px), transparent 100%);
+  }
+
+  .tg-folders-mask-left {
+    mask-image: linear-gradient(to right, transparent 0%, black 20px);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 20px);
+  }
+
+  .tg-folders-mask-both {
+    mask-image: linear-gradient(to right, transparent 0%, black 20px, black calc(100% - 20px), transparent 100%);
+    -webkit-mask-image: linear-gradient(to right, transparent 0%, black 20px, black calc(100% - 20px), transparent 100%);
+  }
+
+  .tg-brand-text {
+    color: var(--tg-brand);
+  }
+
+  .tg-ink-text {
+    color: var(--tg-ink);
+  }
+
+  .tg-brand-badge {
+    background-color: var(--tg-brand);
+    color: var(--color-primary-foreground);
+  }
+
+  .tg-brand-pill {
+    background-color: var(--tg-brand-soft);
+    border-color: var(--tg-brand-border);
+    color: var(--tg-ink);
+  }
+
+  .tg-spoiler-veil {
+    background-color: var(--color-input);
+    background-image: radial-gradient(var(--color-faint) 0.75px, transparent 0.95px);
+    background-size: 5px 5px;
+  }
+
+  .tg-msg-hover:hover {
+    background-color: color-mix(in srgb, var(--color-hover) 45%, transparent);
+  }
+
+  .tg-unread-divider {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 24px;
+    color: var(--tg-brand);
+    font-size: 12px;
+    font-weight: 500;
+  }
+
+  .tg-unread-divider::before,
+  .tg-unread-divider::after {
+    content: "";
+    flex: 1;
+    height: 1px;
+    background-color: var(--tg-brand-border);
+  }
+
+  .tg-msg-actions {
+    opacity: 0;
+    transition: opacity 0.12s ease;
+  }
+
+  .tg-msg-row:hover .tg-msg-actions,
+  .tg-msg-row:focus-within .tg-msg-actions {
+    opacity: 1;
+  }
+
+  .tg-slide-in {
+    animation: tg-slide-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  .tg-no-scrollbar {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+  }
+
+  .tg-no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Reply & partial quote card styling matching prototype ReplyBlock/ReplyStates */
+  .tg-reply-block {
+    position: relative;
+    padding-left: 11px;
+  }
+
+  .tg-reply-block::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 2px;
+    bottom: 2px;
+    width: 2.5px;
+    border-radius: 2px;
+    background-color: color-mix(in srgb, var(--color-foreground) 32%, var(--color-background));
+    transition: background-color 0.12s ease;
+  }
+
+  button.tg-reply-block:not(:disabled):hover::before {
+    background-color: var(--color-ring);
+  }
+
+  .tg-reply-self::before {
+    background-color: var(--tg-brand);
+  }
+
+  button.tg-reply-self:not(:disabled):hover::before {
+    background-color: var(--tg-brand);
+  }
+
+  .tg-reply-quote {
+    background-color: color-mix(in srgb, var(--color-muted) 68%, transparent);
+    border-radius: var(--radius-control);
+    padding: 7px 32px 8px 13px;
+  }
+
+  button.tg-reply-quote:not(:disabled):hover {
+    background-color: var(--color-muted);
+  }
+
+  .tg-reply-quote::before {
+    top: 0;
+    bottom: 0;
+    border-radius: var(--radius-control) 0 0 var(--radius-control);
+  }
+
+  /* 2.5s target jump highlight animation */
+  .tg-msg-flash {
+    animation: tg-msg-flash 2.5s ease-out;
+  }
+
+  .tg-msg-flash::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 0;
+    bottom: 0;
+    width: 2px;
+    background-color: var(--tg-brand);
+    animation: tg-msg-flash-bar 2.5s ease-out forwards;
+  }
+
+  /* Highlighted quoted substring inside target message body */
+  .tg-quote-mark {
+    background-color: var(--color-warning-soft);
+    color: var(--color-foreground);
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-warning) 35%, transparent);
+    border-radius: 3px;
+    padding: 0 2px;
+  }
+
+  /* Honest scope / permission boundary subtle banner */
+  .tg-scope-banner {
+    background-color: var(--tg-surface);
+    border: 1px solid var(--color-border-subtle);
+    color: var(--color-muted-foreground);
+  }
+
+  /* High-contrast overlay chip on media thumbnails in both Light and Dark themes */
+  .tg-media-overlay-chip {
+    background-color: color-mix(in srgb, var(--color-popover) 88%, transparent);
+    color: var(--color-popover-foreground);
+    border: 1px solid color-mix(in srgb, var(--color-border) 75%, transparent);
+  }
+
+  /* Clean dark/neutral static video fallback surface (token-only, readable in light & dark) */
+  .tg-video-fallback-surface {
+    background: linear-gradient(
+      180deg,
+      color-mix(in srgb, var(--color-foreground) 12%, var(--color-muted)) 0%,
+      color-mix(in srgb, var(--color-foreground) 22%, var(--color-muted)) 100%
+    );
+  }
+
+  /* Online presence indicator dot */
+  .tg-online-dot {
+    background-color: var(--color-success);
+    border: 2px solid var(--tg-ring-bg, var(--color-background));
+  }
+
+  .tg-online-text {
+    color: color-mix(in srgb, var(--color-success) 78%, var(--color-foreground));
+  }
+
+  /* Multi-pinned bar vertical ticks */
+  .tg-pin-ticks {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    width: 2px;
+    height: 22px;
+    flex: none;
+  }
+
+  .tg-pin-ticks > i {
+    display: block;
+    flex: 1;
+    min-height: 2px;
+    border-radius: 1px;
+    background-color: var(--color-input);
+  }
+
+  .tg-pin-ticks > i.is-active {
+    background-color: var(--tg-brand);
+  }
+
+  /* Boosts & shared poll progress bar (neutral foreground per D-14) */
+  .tg-boost-bar {
+    height: 4px;
+    border-radius: 2px;
+    background-color: var(--color-muted);
+    overflow: hidden;
+  }
+
+  .tg-boost-bar > i {
+    display: block;
+    height: 100%;
+    border-radius: 2px;
+    background-color: var(--color-foreground);
+    transition: width 0.25s cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  /* Native modal <dialog> scroll containment & scrim backdrop */
+  dialog.tg-modal {
+    border: 0;
+    padding: 0;
+    background: transparent;
+    color: var(--color-popover-foreground);
+    max-width: calc(100vw - 32px);
+    max-height: calc(100vh - 32px);
+    overflow: visible;
+  }
+
+  dialog.tg-modal:modal {
+    overscroll-behavior: contain;
+  }
+
+  dialog.tg-modal::backdrop {
+    background-color: var(--color-scrim);
+    overflow: hidden;
+    overscroll-behavior: contain;
+  }
+
+  /* L2/L3 Inspector container queries for shared media grid & structured browse tables */
+  .tg-inspector-container {
+    container-type: inline-size;
+  }
+
+  .tg-shared-media-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 3px;
+  }
+
+  .tg-shared-gif-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 4px;
+  }
+
+  .tg-shared-table-wrap {
+    container-type: inline-size;
+    overflow-x: auto;
+    max-inline-size: 100%;
+  }
+
+  .tg-shared-table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  .tg-shared-table thead th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background-color: var(--color-muted);
+    color: var(--color-muted-foreground);
+    border-top: 1px solid var(--color-border);
+    border-bottom: 1px solid var(--color-border);
+  }
+
+  @container (min-width: 600px) {
+    .tg-shared-media-grid {
+      grid-template-columns: repeat(auto-fill, minmax(136px, 1fr));
+      gap: 4px;
+    }
+
+    .tg-shared-gif-grid {
+      grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+      gap: 6px;
+    }
+  }
+
+  .tg-composer-toolbar {
+    container-type: inline-size;
+  }
+
+  .tg-composer-hint {
+    display: none;
+  }
+
+  .tg-composer-send-btn {
+    margin-left: auto;
+  }
+
+  @container (min-width: 380px) {
+    .tg-composer-hint {
+      display: inline;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .tg-composer-send-btn {
+      margin-left: 0;
+    }
+  }
+}
+
+@keyframes tg-slide-in {
+  from {
+    transform: translateX(18px);
+    opacity: 0;
+  }
+}
+
+@keyframes tg-msg-flash {
+  0%,
+  55% {
+    background-color: var(--tg-brand-soft);
+  }
+  100% {
+    background-color: transparent;
+  }
+}
+
+@keyframes tg-msg-flash-bar {
+  0%,
+  60% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
