@@ -193,21 +193,8 @@ test("manifest metadata, UI declarations, M1 readOnly=false, and redactInput=tru
     keepAlive: true,
   });
 
-  assert.deepEqual(manifest.ui.actions, [
-    {
-      id: "manage-telegram",
-      placement: "channel.header",
-      channelTypes: ["telegram"],
-      title: "Manage Telegram",
-      titles: {
-        en: "Manage Telegram",
-        "zh-Hans": "管理 Telegram",
-        "zh-CN": "管理 Telegram",
-      },
-      icon: expectedTelegramIcon,
-      open: "main",
-    },
-  ]);
+  assert.equal("actions" in manifest.ui, false, "deprecated channel.header ui.actions must not be declared");
+  assert.equal(manifest.ui.actions, undefined);
 
   const readmeEn = fs.readFileSync(path.join(pluginRoot, "README.md"), "utf8");
   const readmeZh = fs.readFileSync(path.join(pluginRoot, "README.zh-CN.md"), "utf8");
