@@ -673,6 +673,7 @@ func MapBotMessage(ctx context.Context, msg *botapi.Message, selfUser *botapi.Us
 	// Forward metadata (preserves original message type, SPEC §4.3).
 	if msg.ForwardOrigin != nil {
 		env.Telegram.Forward = mapForwardOrigin(msg.ForwardOrigin)
+		env.Forward = BuildStandardForward(env.Telegram.Forward)
 	}
 
 	// Inline keyboard buttons.

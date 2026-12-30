@@ -1165,6 +1165,7 @@ func mapTGStandardMessage(
 			MessageID:    fwdMsgID,
 			Date:         fwdDate,
 		}
+		env.Forward = BuildStandardForward(tgPayload.Forward)
 	}
 
 	// UTF-16 entities & mentions.
