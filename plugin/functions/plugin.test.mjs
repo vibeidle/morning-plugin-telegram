@@ -159,7 +159,7 @@ function withMockHost(opts, fn) {
 
 test("manifest metadata, UI declarations, M1 readOnly=false, and redactInput=true rules", () => {
   assert.equal(manifest.name, "telegram");
-  assert.equal(manifest.version, "0.0.1");
+  assert.equal(manifest.version, "0.0.2");
   assert.deepEqual(manifest.engines, { morning: ">=0.0.4" });
   assert.equal(manifest.title, "Telegram");
   assert.deepEqual(manifest.titles, { en: "Telegram", "zh-Hans": "Telegram" });

@@ -2,7 +2,12 @@
 
 All notable changes to the morning Telegram plugin will be documented in this file.
 
-## [0.0.1] - Unreleased
+## [0.0.2]
+
+### Changed
+- Removed deprecated `channel.header` UI action from `plugin.json` to align with morning's simplified Channel header.
+
+## [0.0.1]
 
 ### Added
 - Initial release of the morning Telegram Admin Plugin (`engines.morning: ">=0.0.4"`).
